@@ -803,13 +803,13 @@ try {
                     else if (success === 'medicine_updated') text = "Medicine details have been successfully updated.";
                     else if (success === 'restocked') text = "Stock levels have been replenished.";
                     else if (success === 'medicine_deleted') text = "Medicine removed from the inventory.";
+                    else if (success === 'medicine_deleted_used') text = "Medicine removed from the inventory. Past consultation records that mention it are kept unchanged.";
                 }
 
                 if (error) {
                     icon = 'error';
                     title = 'Action Failed';
                     if (error === 'medicine_not_found') text = "Medicine record not found.";
-                    else if (error === 'medicine_in_use') text = "Cannot delete this medicine because it is linked to past student consultation records. You can edit its details or set stock to 0 instead.";
                     else if (error === 'duplicate') {
                         const matchName = urlParams.get('match_name');
                         const matchId = urlParams.get('match_id');
@@ -823,7 +823,6 @@ try {
 
                     // Rule messages are not system errors, so show them as a calm warning.
                     const notices = {
-                        medicine_in_use: "Medicine Can't Be Deleted",
                         duplicate: "Medicine Already Exists",
                         expired: "Expired Medicine",
                         expired_stock: "Expired Medicine",

@@ -694,6 +694,7 @@ try {
                     else if (error === 'not_active') text = "This visit has already been finalized or is no longer in the queue.";
                     else if (error === 'empty_fields') text = "Please select a patient and fill in all required fields.";
                     else if (error === 'not_found') text = "This visit is no longer in the queue. It may have been removed already.";
+                    else if (error === 'medicine_unavailable') text = "Consultation was not finalized because a selected medicine was removed from the inventory. Please finalize again and choose another medicine.";
                     else if (error === 'invalid_id') text = "No visit was selected. Please try again.";
                     else text = "A database error occurred. Please try again.";
 
@@ -701,6 +702,7 @@ try {
                     const notices = {
                         has_health_record: "Visit Already Finalized",
                         not_found: "Visit Not Found",
+                        medicine_unavailable: "Medicine No Longer Available",
                         invalid_id: "No Visit Selected",
                         expired: "Expired Medicine",
                         insufficient_stock: "Not Enough Stock",

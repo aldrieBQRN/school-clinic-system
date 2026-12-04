@@ -56,8 +56,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmtLock->execute([$med_id]);
                 $medicine = $stmtLock->fetch();
 
+                // The medicine may have been removed from inventory while the form was open.
                 if (!$medicine) {
-                    throw new Exception("Medicine ID: $med_id not found.");
+                    $conn->rollBack();
+                    header("Location: ../../nurse/visits.php?error=medicine_unavailable");
+                    exit();
                 }
 
                 // Never dispense expired stock; undo the whole consultation so the visit stays active.
