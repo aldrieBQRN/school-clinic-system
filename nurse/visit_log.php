@@ -1,5 +1,6 @@
 <?php
 require_once '../config/db_connect.php';
+require_once '../config/search_helpers.php';
 require_once '../config/auth_check.php';
 
 // Pagination, search, and filters
@@ -16,8 +17,14 @@ $to_date = isset($_GET['to']) ? $_GET['to'] : '';
 $where_clauses = ["v.status = 'Completed'"];
 $params = [];
 
-if (!empty($search)) {
-    $where_clauses[] = "(s.first_name LIKE :search OR s.last_name LIKE :search OR v.complaint LIKE :search OR s.student_id LIKE :search OR v.visit_id LIKE :search)";
+// IDs typed as shown on screen (e.g. MED-0004) match that exact record.
+$id_match = matchFormattedId($search, ['VST' => 'v.visit_id', 'KCCF' => 's.student_id']);
+
+if ($id_match) {
+    $where_clauses[] = $id_match['column'] . " = :search_id";
+    $params[':search_id'] = $id_match['id'];
+} elseif (!empty($search)) {
+    $where_clauses[] = "(s.first_name LIKE :search OR s.last_name LIKE :search OR CONCAT(s.first_name, ' ', s.last_name) LIKE :search OR v.complaint LIKE :search OR s.student_id LIKE :search OR v.visit_id LIKE :search)";
     $params[':search'] = "%$search%";
 }
 if (!empty($course_filter)) {

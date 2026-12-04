@@ -1,6 +1,7 @@
 <?php
 // Restrict page access and initialize the database connection
 require_once '../config/db_connect.php';
+require_once '../config/search_helpers.php';
 require_once '../config/auth_check.php';
 
 // Pagination and search
@@ -13,8 +14,14 @@ $search = isset($_GET['search']) ? trim($_GET['search']) : '';
 $where_clauses = ["v.status = 'Active'"];
 $params = [];
 
-if (!empty($search)) {
-    $where_clauses[] = "(s.first_name LIKE :search OR s.last_name LIKE :search OR s.student_id LIKE :search OR v.visit_id LIKE :search OR v.complaint LIKE :search)";
+// IDs typed as shown on screen (e.g. MED-0004) match that exact record.
+$id_match = matchFormattedId($search, ['VST' => 'v.visit_id', 'KCCF' => 's.student_id']);
+
+if ($id_match) {
+    $where_clauses[] = $id_match['column'] . " = :search_id";
+    $params[':search_id'] = $id_match['id'];
+} elseif (!empty($search)) {
+    $where_clauses[] = "(s.first_name LIKE :search OR s.last_name LIKE :search OR CONCAT(s.first_name, ' ', s.last_name) LIKE :search OR s.student_id LIKE :search OR v.visit_id LIKE :search OR v.complaint LIKE :search)";
     $params[':search'] = "%$search%";
 }
 

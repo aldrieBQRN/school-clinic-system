@@ -1,5 +1,6 @@
 <?php
 require_once '../config/db_connect.php';
+require_once '../config/search_helpers.php';
 require_once '../config/auth_check.php';
 
 // Pagination, search, and filters
@@ -15,7 +16,13 @@ $status_filter = isset($_GET['status']) ? $_GET['status'] : '';
 $where_clauses = [];
 $params = [];
 
-if (!empty($search)) {
+// IDs typed as shown on screen (e.g. MED-0004) match that exact record.
+$id_match = matchFormattedId($search, ['USR' => 'user_id']);
+
+if ($id_match) {
+    $where_clauses[] = $id_match['column'] . " = :search_id";
+    $params[':search_id'] = $id_match['id'];
+} elseif (!empty($search)) {
     $where_clauses[] = "(name LIKE :search OR username LIKE :search OR user_id LIKE :search)";
     $params[':search'] = "%$search%";
 }
