@@ -784,6 +784,7 @@ $icon = [
                                 'invalid'  => 'Incorrect username or password. Please try again.',
                                 'empty'    => 'Please fill in both username and password.',
                                 'inactive' => 'Your account is inactive. Contact the administrator.',
+                                'unauthorized' => 'Please sign in to continue.',
                             ];
                             echo htmlspecialchars($errors[$_GET['error']] ?? 'An error occurred. Please try again.');
                             ?>

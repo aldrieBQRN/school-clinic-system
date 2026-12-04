@@ -581,7 +581,7 @@ $activity_styles = [
                             <div class="stat-icon-wrap" style="color: #10b981;"><i class="ph ph-stethoscope"></i></div>
                         </div>
                         <p class="stat-label">Today's Consultations</p>
-                        <div class="stat-value"><?php echo str_pad($todays_consultations, 2, '0', STR_PAD_LEFT); ?></div>
+                        <div class="stat-value"><?php echo number_format($todays_consultations); ?></div>
                         <p class="stat-desc">Completed clinical sessions</p>
                     </div>
 
@@ -590,7 +590,7 @@ $activity_styles = [
                             <div class="stat-icon-wrap" style="color: #f59e0b;"><i class="ph ph-user-list"></i></div>
                         </div>
                         <p class="stat-label">Active Queue</p>
-                        <div class="stat-value"><?php echo str_pad($active_queue, 2, '0', STR_PAD_LEFT); ?></div>
+                        <div class="stat-value"><?php echo number_format($active_queue); ?></div>
                         <p class="stat-desc">Students waiting for triage</p>
                     </div>
 
@@ -599,7 +599,7 @@ $activity_styles = [
                             <div class="stat-icon-wrap" style="color: #ef4444;"><i class="ph ph-warning-circle"></i></div>
                         </div>
                         <p class="stat-label">Critical Stock</p>
-                        <div class="stat-value" <?php if ($critical_stock > 0) echo 'style="color: #ef4444;"'; ?>><?php echo str_pad($critical_stock, 2, '0', STR_PAD_LEFT); ?></div>
+                        <div class="stat-value" <?php if ($critical_stock > 0) echo 'style="color: #ef4444;"'; ?>><?php echo number_format($critical_stock); ?></div>
                         <p class="stat-desc">Items requiring reorder</p>
                     </div>
                 </div>

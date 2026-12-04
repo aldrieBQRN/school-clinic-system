@@ -38,3 +38,6 @@ DATABASE_QUERY_GUIDE.pdf
 seed.txt
 database_structure.txt
 DATABASE_QUERY_GUIDE.md
+
+# Local change notes (not published)
+CHANGELOG.md

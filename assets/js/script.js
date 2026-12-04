@@ -175,6 +175,31 @@
         init();
     }
 
+    /**
+     * Pin table headings to the page only when the table fits its box.
+     * A wider table keeps its own sideways scrolling, which page-level pinning cannot coexist with.
+     */
+    function updateStickyHeads() {
+        document.querySelectorAll('.table-responsive').forEach(box => {
+            const table = box.querySelector('.data-table');
+            if (table) box.classList.toggle('sticky-head', table.offsetWidth <= box.clientWidth + 1);
+        });
+    }
+
+    function initStickyHeads() {
+        updateStickyHeads();
+        if (!window.ResizeObserver) return;
+        // Re-check when the window resizes or search results replace the rows.
+        const observer = new ResizeObserver(updateStickyHeads);
+        document.querySelectorAll('.table-responsive, .table-responsive .data-table').forEach(el => observer.observe(el));
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initStickyHeads);
+    } else {
+        initStickyHeads();
+    }
+
     // Expose functions globally if needed
     window.toggleSidebar = toggleSidebar;
     window.closeSidebar = closeSidebar;

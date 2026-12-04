@@ -29,8 +29,8 @@ try {
         die("<div style='padding:50px; text-align:center; font-family:sans-serif;'><h2>Visit Not Found</h2><p>This visit may have already been completed, or the ID is invalid.</p><a href='../visits.php'>Return to Queue</a></div>");
     }
 
-    // Load medicines for the dispense dropdown.
-    $med_query = "SELECT med_id, name, quantity, status FROM medicines ORDER BY name ASC";
+    // Load only in-stock, non-expired medicines for the dispense dropdown.
+    $med_query = "SELECT med_id, name, quantity FROM medicines WHERE quantity > 0 AND expiration >= CURDATE() ORDER BY name ASC";
     $stmt_med = $conn->prepare($med_query);
     $stmt_med->execute();
     $medicines = $stmt_med->fetchAll();
@@ -144,19 +144,19 @@ elseif ($temp >= 37.3) $badge_style = 'badge-warn" style="background:#FEF3C7; co
                     </div>
                 </div>
 
-                <div class="panel" style="width: 100%; padding: 32px;">
+                <div class="panel form-panel" style="width: 100%; padding: 32px;">
                     <form action="../../backend/nurse/process_finalize_visit.php" method="POST">
 
                         <input type="hidden" name="visit_id" value="<?php echo $visit['visit_id']; ?>">
                         <input type="hidden" name="student_id" value="<?php echo $visit['student_id']; ?>">
 
-                        <div style="background: var(--bg-card); padding: 24px; border-radius: var(--r-md); margin-bottom: 32px; border: 1.5px solid var(--border); box-shadow: var(--shadow-xs);">
+                        <div class="visit-summary" style="background: var(--bg-card); padding: 24px; border-radius: var(--r-md); margin-bottom: 32px; border: 1.5px solid var(--border); box-shadow: var(--shadow-xs);">
                             <h3 style="font-size: 14px; color: var(--text-heading); margin-bottom: 20px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 12px;">
                                 <i class="ph ph-info" style="color: var(--brand-primary); font-size: 18px;"></i>
                                 Visit Summary <span style="color: var(--text-muted); font-weight: 500;">(<?php echo $formatted_visit_id; ?>)</span>
                             </h3>
 
-                            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 15px; align-items: center;">
+                            <div class="visit-summary-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 15px; align-items: center;">
                                 <div>
                                     <span style="display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px; letter-spacing: 0.5px;">Patient Details</span>
                                     <span style="display: block; font-size: 14px; font-weight: 600; color: var(--text-heading);"><?php echo $patient_name; ?></span>
@@ -249,12 +249,9 @@ elseif ($temp >= 37.3) $badge_style = 'badge-warn" style="background:#FEF3C7; co
                 <label style="display: block; font-size: 12px; font-weight: 700; color: var(--text-body); text-transform: uppercase; margin-bottom: 8px;">Select Medicine</label>
                 <select name="medicine_id[]" required style="width: 100%; padding: 12px 16px; background: var(--bg-card); border: 1.5px solid var(--border); border-radius: var(--r-md); font-family: 'Outfit', sans-serif; font-size: 14px; color: var(--text-heading);">
                     <option value="" disabled selected>Select Medicine...</option>
-                    <?php foreach ($medicines as $med):
-                        $isDisabled = ($med['quantity'] <= 0 || $med['status'] == 'Out of Stock') ? 'disabled' : '';
-                        $stockText = ($med['quantity'] <= 0) ? 'Out of Stock' : 'Stock: ' . $med['quantity'];
-                    ?>
-                        <option value="<?php echo $med['med_id']; ?>" <?php echo $isDisabled; ?>>
-                            <?php echo htmlspecialchars($med['name']) . ' (' . $stockText . ')'; ?>
+                    <?php foreach ($medicines as $med): ?>
+                        <option value="<?php echo $med['med_id']; ?>">
+                            <?php echo htmlspecialchars($med['name']) . ' (Stock: ' . $med['quantity'] . ')'; ?>
                         </option>
                     <?php endforeach; ?>
                 </select>

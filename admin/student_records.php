@@ -3,9 +3,9 @@ require_once '../config/db_connect.php';
 require_once '../config/auth_check.php';
 
 // Pagination and search filters
-$limit = 10;
-$page = isset($_GET['page']) && is_numeric($_GET['page']) ? (int)$_GET['page'] : 1;
-$offset = ($page - 1) * $limit;
+$limit = isset($_GET['export']) ? 100000 : 10; // Exports include every matching row
+$page = isset($_GET['page']) && is_numeric($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
+$offset = isset($_GET['export']) ? 0 : ($page - 1) * $limit;
 
 $search = isset($_GET['search']) ? trim($_GET['search']) : '';
 $course_filter = isset($_GET['course']) ? $_GET['course'] : '';
@@ -479,7 +479,7 @@ try {
                                                     <td data-label="Patient Name" style="font-weight: 500; color: var(--text-heading);"><?php echo htmlspecialchars($row['first_name'] . ' ' . $row['last_name']); ?></td>
                                                     <td data-label="Age"><?php echo $age; ?> yrs</td>
                                                     <td data-label="Gender"><?php echo htmlspecialchars($row['gender']); ?></td>
-                                                    <td data-label="Course & Year"><?php echo htmlspecialchars($row['course'] . " - " . $row['year_level'] . "th Yr"); ?></td>
+                                                    <td data-label="Course & Year"><?php echo htmlspecialchars($row['course'] . " - " . (([1 => '1st', 2 => '2nd', 3 => '3rd'][$row['year_level']] ?? $row['year_level'] . 'th')) . " Yr"); ?></td>
                                                     <td data-label="Date Registered">
                                                         <div style="font-weight: 500; color: var(--text-heading);"><?php echo $reg_date; ?></div>
                                                         <div style="font-size: 11px; font-weight: 600; color: var(--text-muted); margin-top: 4px;"><?php echo $reg_time; ?></div>
@@ -606,7 +606,7 @@ try {
             document.getElementById('m-reg-date').innerText = formattedRegDate;
 
             document.getElementById('m-name').innerText = data.first_name + ' ' + data.last_name;
-            document.getElementById('m-course').innerText = data.course + ' - ' + data.year_level + 'th Year';
+            document.getElementById('m-course').innerText = data.course + ' - ' + (({1: '1st', 2: '2nd', 3: '3rd'})[data.year_level] || data.year_level + 'th') + ' Year';
             document.getElementById('m-age-gender').innerText = age + ' yrs old / ' + data.gender;
             document.getElementById('m-birthdate').innerText = new Date(data.birthdate).toLocaleDateString('en-US', {
                 month: 'long',
@@ -684,51 +684,10 @@ try {
         // EXPORT TO PDF (INVISIBLE CLONE METHOD WITH PAGE BREAK FIX)
         // ==========================================
         function exportToPDF() {
-            const element = document.getElementById('pdfExportArea');
-            const clone = element.cloneNode(true);
-
-            clone.style.background = '#ffffff';
-            clone.style.padding = '20px';
-            clone.querySelector('#pdfHeader').style.display = 'block';
-            clone.querySelectorAll('.action-col').forEach(el => el.remove());
-
-            const tableContainer = clone.querySelector('#tableContainer');
-            tableContainer.style.overflow = 'visible';
-
-            const hiddenWrapper = document.createElement('div');
-            hiddenWrapper.style.position = 'absolute';
-            hiddenWrapper.style.left = '-9999px';
-            hiddenWrapper.appendChild(clone);
-            document.body.appendChild(hiddenWrapper);
-
-            const opt = {
-                margin: 0.5,
-                filename: 'KCCF_Student_Directory.pdf',
-                image: {
-                    type: 'jpeg',
-                    quality: 0.98
-                },
-                html2canvas: {
-                    scale: 2,
-                    useCORS: true,
-                    backgroundColor: '#ffffff'
-                },
-                jsPDF: {
-                    unit: 'in',
-                    format: 'letter',
-                    orientation: 'landscape'
-                },
-                pagebreak: {
-                    mode: 'css',
-                    avoid: 'tr'
-                }
-            };
-
-            html2pdf().set(opt).from(clone).save().then(() => {
-                document.body.removeChild(hiddenWrapper);
-            });
+            exportFilteredPDF('KCCF_Student_Directory.pdf');
         }
     </script>
+    <script src="../assets/js/pdf_export.js"></script>
     <script src="../assets/js/script.js"></script>
 </body>
 

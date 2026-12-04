@@ -1,11 +1,15 @@
 <?php
 require_once '../config/db_connect.php';
 require_once '../config/auth_check.php';
+require_once '../config/medicine_helpers.php';
+
+// Keep date checks aligned with the database's local date.
+date_default_timezone_set('Asia/Manila');
 
 // Pagination, search, and filters
-$limit = 10;
-$page = isset($_GET['page']) && is_numeric($_GET['page']) ? (int)$_GET['page'] : 1;
-$offset = ($page - 1) * $limit;
+$limit = isset($_GET['export']) ? 100000 : 10; // Exports include every matching row
+$page = isset($_GET['page']) && is_numeric($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
+$offset = isset($_GET['export']) ? 0 : ($page - 1) * $limit;
 
 $search = isset($_GET['search']) ? trim($_GET['search']) : '';
 $category_filter = isset($_GET['category']) ? $_GET['category'] : '';
@@ -483,15 +487,15 @@ try {
                                             $json_data = htmlspecialchars(json_encode($med), ENT_QUOTES, 'UTF-8');
                                         ?>
                                             <tr>
-                                                <td style="font-family: monospace; font-weight: 600; color: var(--text-muted);"><?php echo $formatted_med_id; ?></td>
-                                                <td>
+                                                <td data-label="Med ID" style="font-family: monospace; font-weight: 600; color: var(--text-muted);"><?php echo $formatted_med_id; ?></td>
+                                                <td data-label="Medicine Name">
                                                     <div class="med-name"><?php echo htmlspecialchars($med['name']); ?></div>
                                                     <div class="med-category"><?php echo htmlspecialchars($med['category']); ?></div>
                                                 </td>
-                                                <td><span class="stock-count" style="color: <?php echo $qty_color; ?>; font-weight: 700;"><?php echo $qty; ?></span> units</td>
-                                                <td><span class="<?php echo $badge_class; ?>" style="<?php echo $badge_style; ?>"><?php echo $status_text; ?></span></td>
-                                                <td><?php echo $exp_date; ?></td>
-                                                <td class="text-right print-hide" style="white-space: nowrap;">
+                                                <td data-label="Stock Level"><div><span class="stock-count" style="color: <?php echo $qty_color; ?>; font-weight: 700;"><?php echo $qty; ?></span> units</div></td>
+                                                <td data-label="Status"><span class="<?php echo $badge_class; ?>" style="<?php echo $badge_style; ?>"><?php echo $status_text; ?></span></td>
+                                                <td data-label="Expiration Date"><div><?php echo $exp_date; ?></div><?php echo getExpirationNotice($med['expiration']); ?></td>
+                                                <td data-label="Actions" class="text-right print-hide" style="white-space: nowrap;">
 
                                                     <button class="action-btn" onclick='openRestockModal(<?php echo $json_data; ?>)' title="Quick Restock">
                                                         <i class="ph ph-plus-circle"></i>
@@ -501,7 +505,7 @@ try {
                                                         <i class="ph ph-pencil-simple"></i>
                                                     </button>
 
-                                                    <button class="action-btn delete-btn" onclick='openDeleteModal(<?php echo $json_data; ?>)' title="Delete">
+                                                    <button class="action-btn delete-btn" onclick='confirmDelete(<?php echo $med["med_id"]; ?>, <?php echo htmlspecialchars(json_encode($med["name"]), ENT_QUOTES, "UTF-8"); ?>)' title="Delete">
                                                         <i class="ph ph-trash"></i>
                                                     </button>
 
@@ -641,7 +645,7 @@ try {
                         </div>
                         <div class="form-group">
                             <label style="display:block; font-size:12px; font-weight:700; margin-bottom:5px;">EXPIRY DATE</label>
-                            <input type="date" name="expiration" id="edit_expiration" required style="width:100%; padding:12px; border:1px solid var(--border); border-radius: 8px; font-family: 'Outfit', sans-serif;">
+                            <input type="date" name="expiration" id="edit_expiration" min="<?php echo date('Y-m-d'); ?>" required style="width:100%; padding:12px; border:1px solid var(--border); border-radius: 8px; font-family: 'Outfit', sans-serif;">
                         </div>
                     </div>
                 </div>
@@ -685,32 +689,13 @@ try {
                         </div>
                         <div class="form-group">
                             <label style="display:block; font-size:12px; font-weight:700; margin-bottom:5px;">EXPIRY DATE</label>
-                            <input type="date" name="expiration" required style="width:100%; padding:12px; border:1px solid var(--border); border-radius: 8px; font-family: 'Outfit', sans-serif;">
+                            <input type="date" name="expiration" min="<?php echo date('Y-m-d'); ?>" required style="width:100%; padding:12px; border:1px solid var(--border); border-radius: 8px; font-family: 'Outfit', sans-serif;">
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-ghost" onclick="closeModal('addMedicineModal')" style="border-radius: 8px;">Cancel</button>
                     <button type="submit" class="btn btn-primary" style="border-radius: 8px;">Save to Stock</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- DELETE CONFIRMATION MODAL -->
-    <div id="deleteModal" class="modal-overlay">
-        <div class="modal-box">
-            <form action="../backend/nurse/process_delete_medicine.php" method="POST">
-                <input type="hidden" name="med_id" id="delete_med_id">
-
-                <div class="modal-body">
-                    <i class="ph ph-warning-octagon" style="font-size: 64px; color: #DC2626; margin-bottom: 20px;"></i>
-                    <h3 style="font-family: 'DM Serif Display', serif; font-size: 24px; margin-bottom: 10px;">Remove Supply?</h3>
-                    <p style="color: var(--text-muted); font-size: 14px;">Are you sure you want to delete <strong id="delete_item_name" style="color: var(--text-heading);"></strong>?</p>
-                </div>
-                <div class="modal-footer" style="justify-content: center; background: none; border: none; padding-bottom: 30px;">
-                    <button type="button" class="btn btn-ghost" onclick="closeModal('deleteModal')" style="border-radius: 8px;">Cancel</button>
-                    <button type="button" class="btn btn-primary" onclick="submitDeleteForm()" style="background: #DC2626; border-color: #DC2626; border-radius: 8px;">Yes, Delete</button>
                 </div>
             </form>
         </div>
@@ -742,32 +727,47 @@ try {
             document.getElementById('edit_category').value = data.category;
             document.getElementById('edit_quantity').value = data.quantity;
             document.getElementById('edit_expiration').value = data.expiration;
+
+            // An expired medicine keeps its date so its stock can be set to 0; other dates must be today or later.
+            const today = '<?php echo date('Y-m-d'); ?>';
+            document.getElementById('edit_expiration').min = data.expiration < today ? data.expiration : today;
             openModal('editMedicineModal');
         }
 
-        function openDeleteModal(data) {
-            document.getElementById('delete_med_id').value = data.med_id;
-            document.getElementById('delete_item_name').textContent = data.name;
-            openModal('deleteModal');
-        }
-
-        function submitDeleteForm() {
-            closeModal('deleteModal');
-
-            // Show loading alert
+        function confirmDelete(id, name) {
             Swal.fire({
-                title: 'Deleting...',
-                allowOutsideClick: false,
-                allowEscapeKey: false,
-                didOpen: (modal) => {
-                    Swal.showLoading();
+                title: 'Remove Supply?',
+                text: `Are you sure you want to delete ${name}? This action cannot be undone!`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#DC2626',
+                cancelButtonColor: '#64748B',
+                confirmButtonText: 'Yes, Delete'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    // Show loading alert
+                    Swal.fire({
+                        title: 'Deleting...',
+                        allowOutsideClick: false,
+                        allowEscapeKey: false,
+                        didOpen: (modal) => {
+                            Swal.showLoading();
+                        }
+                    });
+
+                    const form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = '../backend/nurse/process_delete_medicine.php';
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'med_id';
+                    input.value = id;
+                    form.appendChild(input);
+                    document.body.appendChild(form);
+                    form.submit();
                 }
             });
-
-            // Submit the form
-            document.querySelector('#deleteModal form').submit();
         }
-
         // Close on outside click
         window.onclick = function(e) {
             if (e.target.classList.contains('modal-overlay')) e.target.classList.remove('active');
@@ -790,7 +790,6 @@ try {
             const urlParams = new URLSearchParams(window.location.search);
             const success = urlParams.get('success');
             const error = urlParams.get('error');
-            const usageCount = urlParams.get('usage_count');
 
             if (success || error) {
                 let title = '';
@@ -800,18 +799,40 @@ try {
                 if (success) {
                     icon = 'success';
                     title = 'Success!';
-                    if (success === 'added') text = "New medicine has been added to the inventory.";
-                    else if (success === 'updated') text = "Medicine details have been successfully updated.";
+                    if (success === 'medicine_added') text = "New medicine has been added to the inventory.";
+                    else if (success === 'medicine_updated') text = "Medicine details have been successfully updated.";
                     else if (success === 'restocked') text = "Stock levels have been replenished.";
-                    else if (success === 'deleted') text = "Medicine removed from the inventory.";
+                    else if (success === 'medicine_deleted') text = "Medicine removed from the inventory.";
                 }
 
                 if (error) {
                     icon = 'error';
                     title = 'Action Failed';
                     if (error === 'medicine_not_found') text = "Medicine record not found.";
-                    else if (error === 'medicine_in_use') text = "Cannot delete - this medicine is referenced in " + usageCount + " treatment record(s). Archive it instead.";
+                    else if (error === 'medicine_in_use') text = "Cannot delete this medicine because it is linked to past student consultation records. You can edit its details or set stock to 0 instead.";
+                    else if (error === 'duplicate') {
+                        const matchName = urlParams.get('match_name');
+                        const matchId = urlParams.get('match_id');
+                        text = matchName ?
+                            `This medicine already exists in inventory as "${matchName}" (MED-${String(matchId).padStart(4, '0')}). Please update/restock the existing record instead.` :
+                            "Medicine already exists in inventory. Please update/restock the existing record instead.";
+                    }
+                    else if (error === 'expired') text = "Cannot add, save, or restock an already expired medicine.";
+                    else if (error === 'expired_stock') text = "This medicine has expired. You can save it only with its stock set to 0, or enter a new expiration date of today or later.";
                     else text = "A database error occurred. Please try again.";
+
+                    // Rule messages are not system errors, so show them as a calm warning.
+                    const notices = {
+                        medicine_in_use: "Medicine Can't Be Deleted",
+                        duplicate: "Medicine Already Exists",
+                        expired: "Expired Medicine",
+                        expired_stock: "Expired Medicine",
+                        medicine_not_found: "Medicine Not Found"
+                    };
+                    if (notices[error]) {
+                        icon = 'warning';
+                        title = notices[error];
+                    }
                 }
 
                 Swal.fire({
@@ -822,8 +843,9 @@ try {
                     confirmButtonColor: '#2563EB'
                 }).then(() => {
                     // Clean URL to prevent re-firing on refresh
-                    const newUrl = window.location.pathname + window.location.search.replace(/[?&](success|error)=[^&]+/, '').replace(/^&/, '?');
-                    window.history.replaceState({}, document.title, newUrl);
+                    const cleanUrl = new URL(window.location.href);
+                    ['success', 'error', 'match_id', 'match_name'].forEach(param => cleanUrl.searchParams.delete(param));
+                    window.history.replaceState({}, document.title, cleanUrl.pathname + cleanUrl.search);
                 });
             }
         });
@@ -890,9 +912,6 @@ try {
 
         // PDF export
         function exportToPDF() {
-            const table = document.querySelector('.data-table');
-            const clone = table.cloneNode(true);
-
             // Create header section
             const headerDiv = document.createElement('div');
             headerDiv.style.textAlign = 'center';
@@ -942,49 +961,7 @@ try {
             headerDiv.appendChild(report);
             headerDiv.appendChild(date);
 
-            // Remove action column (last th and last td in each row)
-            clone.querySelectorAll('th:last-child, td:last-child').forEach(el => el.remove());
-
-            // Create wrapper
-            const wrapper = document.createElement('div');
-            wrapper.style.background = '#ffffff';
-            wrapper.style.padding = '20px';
-            wrapper.appendChild(headerDiv);
-            wrapper.appendChild(clone);
-
-            // Hide wrapper
-            const hiddenWrapper = document.createElement('div');
-            hiddenWrapper.style.position = 'absolute';
-            hiddenWrapper.style.left = '-9999px';
-            hiddenWrapper.appendChild(wrapper);
-            document.body.appendChild(hiddenWrapper);
-
-            const opt = {
-                margin: 0.5,
-                filename: 'KCCF_Medicine_Inventory.pdf',
-                image: {
-                    type: 'jpeg',
-                    quality: 0.98
-                },
-                html2canvas: {
-                    scale: 2,
-                    useCORS: true,
-                    backgroundColor: '#ffffff'
-                },
-                jsPDF: {
-                    unit: 'in',
-                    format: 'letter',
-                    orientation: 'landscape'
-                },
-                pagebreak: {
-                    mode: 'css',
-                    avoid: 'tr'
-                }
-            };
-
-            html2pdf().set(opt).from(wrapper).save().then(() => {
-                document.body.removeChild(hiddenWrapper);
-            });
+            exportFilteredPDF('KCCF_Medicine_Inventory.pdf', headerDiv);
         }
 
         // ==========================================
@@ -1047,6 +1024,7 @@ try {
         setupAutocomplete('addCategoryInput', 'addCategorySuggestions', categoriesData, 'ph ph-tag');
         setupAutocomplete('edit_category', 'editCategorySuggestions', categoriesData, 'ph ph-tag');
     </script>
+    <script src="../assets/js/pdf_export.js"></script>
     <script src="../assets/js/script.js"></script>
 </body>
 

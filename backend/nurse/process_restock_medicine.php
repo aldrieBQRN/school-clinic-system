@@ -19,13 +19,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
-        // Load the current stock before applying the restock amount.
-        $stmtCheck = $conn->prepare("SELECT quantity FROM medicines WHERE med_id = ?");
+        // Load the current stock and expiration before applying the restock amount.
+        $stmtCheck = $conn->prepare("SELECT quantity, expiration FROM medicines WHERE med_id = ?");
         $stmtCheck->execute([$med_id]);
-        $current_qty = $stmtCheck->fetchColumn();
+        $medicine = $stmtCheck->fetch();
+
+        if (!$medicine) {
+            header("Location: ../../nurse/inventory.php?error=medicine_not_found");
+            exit();
+        }
+
+        // Block restocking of expired medicines (Manila date, to match the database).
+        date_default_timezone_set('Asia/Manila');
+        if ($medicine['expiration'] < date('Y-m-d')) {
+            header("Location: ../../nurse/inventory.php?error=expired");
+            exit();
+        }
 
         // Recalculate the final quantity and status after restocking.
-        $new_qty = $current_qty + $add_quantity;
+        $new_qty = $medicine['quantity'] + $add_quantity;
         $status = getMedicineStatus($new_qty);
 
         // Persist the updated inventory totals.

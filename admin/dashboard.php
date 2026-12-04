@@ -529,7 +529,7 @@ try {
                             <?php endif; ?>
                         </div>
                         <p class="stat-label">Needs Attention</p>
-                        <div class="stat-value" style="color: #EF4444;"><?php echo str_pad($critical_count, 2, "0", STR_PAD_LEFT); ?></div>
+                        <div class="stat-value" style="color: #EF4444;"><?php echo number_format($critical_count); ?></div>
                         <p class="stat-desc">Items requiring immediate restock</p>
                     </div>
 
@@ -540,7 +540,7 @@ try {
                     <div class="panel">
                         <div class="panel-header">
                             <h2 class="panel-title">Recent Consultations</h2>
-                            <a href="visits.php" class="panel-action" style="text-decoration: none;">View all <i class="ph ph-arrow-right"></i></a>
+                            <a href="visit_log.php" class="panel-action" style="text-decoration: none;">View all <i class="ph ph-arrow-right"></i></a>
                         </div>
                         <div class="activity-list">
                             <?php if ($recent_activities): foreach ($recent_activities as $act):
@@ -552,7 +552,7 @@ try {
                                         <div class="activity-icon" style="--icon-bg: #EAF4EE;"><i class="ph ph-user-focus"></i></div>
                                         <div class="activity-info">
                                             <p class="activity-title"><?php echo htmlspecialchars($act['first_name'] . ' ' . $act['last_name']); ?> — <?php echo htmlspecialchars($act['complaint']); ?></p>
-                                            <p class="activity-sub"><?php echo htmlspecialchars($act['treatment'] ?? 'Pending treatment finalization'); ?></p>
+                                            <p class="activity-sub"><?php echo htmlspecialchars(preg_replace('/\s*\R\s*/', ' | ', $act['treatment'] ?? 'Pending treatment finalization')); ?></p>
                                         </div>
                                         <span class="activity-time"><?php echo $display_time; ?></span>
                                     </div>

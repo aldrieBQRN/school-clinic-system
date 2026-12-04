@@ -3,9 +3,9 @@ require_once '../config/db_connect.php';
 require_once '../config/auth_check.php';
 
 // Pagination, search, and filters
-$limit = 10;
-$page = isset($_GET['page']) && is_numeric($_GET['page']) ? (int)$_GET['page'] : 1;
-$offset = ($page - 1) * $limit;
+$limit = isset($_GET['export']) ? 100000 : 10; // Exports include every matching row
+$page = isset($_GET['page']) && is_numeric($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
+$offset = isset($_GET['export']) ? 0 : ($page - 1) * $limit;
 
 $search = isset($_GET['search']) ? trim($_GET['search']) : '';
 $course_filter = isset($_GET['course']) ? trim($_GET['course']) : '';
@@ -45,7 +45,10 @@ try {
 
     // Fetch the current page of students
     $query = "
-        SELECT s.*
+        SELECT s.*,
+            (SELECT COUNT(*) FROM visits v WHERE v.student_id = s.student_id) AS visit_count,
+            (SELECT COUNT(*) FROM visits v WHERE v.student_id = s.student_id AND v.status = 'Active') AS active_visit_count,
+            (SELECT COUNT(*) FROM health_records hr WHERE hr.student_id = s.student_id) AS record_count
         FROM students s
         $where_sql
         ORDER BY s.student_id DESC
@@ -568,7 +571,7 @@ try {
                                                         <button class="action-btn edit-btn" title="Edit Info" onclick='openEditModal(<?php echo $json_data; ?>)'>
                                                             <i class="ph ph-pencil-simple"></i>
                                                         </button>
-                                                        <button class="action-btn delete-btn" title="Delete Record" onclick='confirmDelete(<?php echo $row["student_id"]; ?>, "<?php echo addslashes($row["first_name"] . " " . $row["last_name"]); ?>")'>
+                                                        <button class="action-btn delete-btn" title="Delete Record" onclick='confirmDelete(<?php echo $row["student_id"]; ?>, <?php echo htmlspecialchars(json_encode($row["first_name"] . " " . $row["last_name"]), ENT_QUOTES, "UTF-8"); ?>, <?php echo (int)$row["visit_count"]; ?>, <?php echo (int)$row["record_count"]; ?>, <?php echo (int)$row["active_visit_count"]; ?>)'>
                                                             <i class="ph ph-trash"></i>
                                                         </button>
                                                     </td>
@@ -807,10 +810,26 @@ try {
         }
 
         // DELETE CONFIRMATION
-        function confirmDelete(id, name) {
+        function confirmDelete(id, name, visitCount, recordCount, activeCount) {
+            // A student waiting in Consultation cannot be deleted until that visit is handled.
+            if (activeCount > 0) {
+                Swal.fire({
+                    title: 'Student Is in the Queue',
+                    text: `${name} is currently waiting in Consultation. Finalize or remove that visit from the queue first, then delete the student.`,
+                    icon: 'warning',
+                    confirmButtonText: 'Got it'
+                });
+                return;
+            }
+
+            const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+            const text = (visitCount || recordCount) ?
+                `You are about to remove ${name}. WARNING: This will also permanently delete ${plural(visitCount, 'visit log')} and ${plural(recordCount, 'health record')}. This action cannot be undone.` :
+                `You are about to remove ${name}. They have no visit logs or health records. This action cannot be undone.`;
+
             Swal.fire({
-                title: 'Are you sure?',
-                text: `You are about to remove ${name} from the records. This action cannot be undone!`,
+                title: (visitCount || recordCount) ? 'Delete Student & All Medical Records?' : 'Delete Student?',
+                text: text,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#DC2626',
@@ -866,16 +885,32 @@ try {
                 if (success) {
                     icon = 'success';
                     title = 'Success!';
-                    if (success === 'added') text = "New student has been registered.";
+                    if (success === 'student_registered' || success === 'added') text = "New student has been registered.";
                     else if (success === 'updated') text = "Student details updated.";
-                    else if (success === 'deleted') text = "Record has been permanently removed.";
+                    else if (success === 'deleted') text = "The student and all of their records were permanently deleted.";
                 }
                 if (error) {
                     icon = 'error';
                     title = 'Action Failed';
                     if (error === 'has_medical_history') text = "Cannot delete student with existing medical visit history. Archive or move records first.";
                     else if (error === 'empty_fields') text = "Please fill in all required fields.";
+                    else if (error === 'in_queue') text = "This student is currently waiting in Consultation. Finalize or remove that visit from the queue first, then delete the student.";
+                    else if (error === 'not_found') text = "This student no longer exists. They may have been deleted already.";
+                    else if (error === 'invalid') text = "No student was selected. Please try again.";
                     else text = "A database error occurred. Please try again.";
+
+                    // Rule messages are not system errors, so show them as a calm warning.
+                    const notices = {
+                        has_medical_history: "Student Can't Be Deleted",
+                        in_queue: "Student Is in the Queue",
+                        not_found: "Student Not Found",
+                        invalid: "No Student Selected",
+                        empty_fields: "Missing Information"
+                    };
+                    if (notices[error]) {
+                        icon = 'warning';
+                        title = notices[error];
+                    }
                 }
                 Swal.fire({
                     title,
@@ -947,51 +982,10 @@ try {
 
         // PDF export
         function exportToPDF() {
-            const element = document.getElementById('pdfExportArea');
-            const clone = element.cloneNode(true);
-
-            clone.style.background = '#ffffff';
-            clone.style.padding = '20px';
-            clone.querySelector('#pdfHeader').style.display = 'block';
-            clone.querySelectorAll('.action-col').forEach(el => el.remove());
-
-            const tableContainer = clone.querySelector('#tableContainer');
-            tableContainer.style.overflow = 'visible';
-
-            const hiddenWrapper = document.createElement('div');
-            hiddenWrapper.style.position = 'absolute';
-            hiddenWrapper.style.left = '-9999px';
-            hiddenWrapper.appendChild(clone);
-            document.body.appendChild(hiddenWrapper);
-
-            const opt = {
-                margin: 0.5,
-                filename: 'KCCF_Student_Directory.pdf',
-                image: {
-                    type: 'jpeg',
-                    quality: 0.98
-                },
-                html2canvas: {
-                    scale: 2,
-                    useCORS: true,
-                    backgroundColor: '#ffffff'
-                },
-                jsPDF: {
-                    unit: 'in',
-                    format: 'letter',
-                    orientation: 'landscape'
-                },
-                pagebreak: {
-                    mode: 'css',
-                    avoid: 'tr'
-                }
-            };
-
-            html2pdf().set(opt).from(clone).save().then(() => {
-                document.body.removeChild(hiddenWrapper);
-            });
+            exportFilteredPDF('KCCF_Student_Directory.pdf');
         }
     </script>
+    <script src="../assets/js/pdf_export.js"></script>
     <script src="../assets/js/script.js"></script>
 </body>
 

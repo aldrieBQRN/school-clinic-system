@@ -34,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $usageCount = $checkUsage->fetchColumn();
 
         if ($usageCount > 0) {
-            header("Location: ../../nurse/inventory.php?error=medicine_in_use&med_id=" . urlencode($med_id) . "&usage_count=" . urlencode($usageCount));
+            header("Location: ../../nurse/inventory.php?error=medicine_in_use");
             exit();
         }
 

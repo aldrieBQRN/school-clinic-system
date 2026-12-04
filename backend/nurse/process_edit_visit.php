@@ -13,8 +13,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $visit_id = $_POST['visit_id'] ?? '';
     $complaint = trim($_POST['complaint'] ?? '');
     $temperature = trim($_POST['temperature'] ?? '');
-    $height = trim($_POST['height'] ?? null);
-    $weight = trim($_POST['weight'] ?? null);
+    $height = !empty($_POST['height']) ? trim($_POST['height']) : null;
+    $weight = !empty($_POST['weight']) ? trim($_POST['weight']) : null;
     $nurse_notes = trim($_POST['nurse_notes'] ?? '');
 
     // Return to the list the user edited from.

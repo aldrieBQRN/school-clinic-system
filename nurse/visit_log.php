@@ -4,7 +4,7 @@ require_once '../config/auth_check.php';
 
 // Pagination, search, and filters
 $limit = 10;
-$page = isset($_GET['page']) && is_numeric($_GET['page']) ? (int)$_GET['page'] : 1;
+$page = isset($_GET['page']) && is_numeric($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
 $offset = ($page - 1) * $limit;
 
 $search = isset($_GET['search']) ? trim($_GET['search']) : '';
@@ -55,7 +55,11 @@ try {
     $query = "
         SELECT
             v.visit_id, v.complaint, v.temperature, v.height, v.weight, v.nurse_notes, v.time_in, v.date_logged, v.status,
-            s.student_id as real_student_id, s.first_name, s.last_name, s.course, s.year_level
+            s.student_id as real_student_id, s.first_name, s.last_name, s.course, s.year_level,
+            (SELECT COUNT(*) FROM health_records hr WHERE hr.visit_id = v.visit_id) AS record_count,
+            (SELECT hr.record_id FROM health_records hr WHERE hr.visit_id = v.visit_id ORDER BY hr.record_id LIMIT 1) AS linked_record_id,
+            (SELECT hr.diagnosis FROM health_records hr WHERE hr.visit_id = v.visit_id ORDER BY hr.record_id LIMIT 1) AS linked_diagnosis,
+            (SELECT hr.date FROM health_records hr WHERE hr.visit_id = v.visit_id ORDER BY hr.record_id LIMIT 1) AS linked_date
         FROM visits v
         JOIN students s ON v.student_id = s.student_id
         $where_sql
@@ -602,6 +606,18 @@ try {
                                             }
 
                                             $json_data = htmlspecialchars(json_encode($row), ENT_QUOTES, 'UTF-8');
+
+                                            // Details of the finalized health record shown in the delete warning.
+                                            $linked_record = null;
+                                            if ($row['record_count'] > 0) {
+                                                $linked_record = [
+                                                    'count' => (int)$row['record_count'],
+                                                    'id' => "REC-" . str_pad($row['linked_record_id'], 4, "0", STR_PAD_LEFT),
+                                                    'diagnosis' => $row['linked_diagnosis'],
+                                                    'date' => date("M d, Y", strtotime($row['linked_date']))
+                                                ];
+                                            }
+                                            $delete_args = htmlspecialchars(json_encode([(int)$row['visit_id'], $formatted_visit_id, $row['first_name'] . ' ' . $row['last_name'], $linked_record]), ENT_QUOTES, 'UTF-8');
                                         ?>
                                             <tr>
                                                 <td data-label="Visit ID" style="font-family: monospace; font-weight: 600; color: var(--text-muted);">
@@ -636,7 +652,7 @@ try {
                                                     <button class="action-btn edit-btn" title="Edit Triage Data" onclick='openEditModal(<?php echo $json_data; ?>, "<?php echo $formatted_visit_id; ?>")'>
                                                         <i class="ph ph-pencil-simple" style="font-size: 18px;"></i>
                                                     </button>
-                                                    <button class="action-btn delete-btn" title="Delete Visit Log" onclick='confirmDelete(<?php echo $row["visit_id"]; ?>, "<?php echo $formatted_visit_id; ?>", "<?php echo addslashes($full_name); ?>")'>
+                                                    <button class="action-btn delete-btn" title="Delete Visit Log" onclick='confirmDelete(...<?php echo $delete_args; ?>)'>
                                                         <i class="ph ph-trash" style="font-size: 18px;"></i>
                                                     </button>
                                                 </td>
@@ -763,15 +779,15 @@ try {
                     <div class="form-grid-3" style="margin-bottom: 15px;">
                         <div class="form-group" style="margin: 0;">
                             <label style="display: block; font-size: 12px; font-weight: 700; color: var(--text-body); text-transform: uppercase; margin-bottom: 8px;">Temp (°C)</label>
-                            <input type="number" name="temperature" id="edit_temp" step="0.1" required style="width: 100%; padding: 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; font-family: 'Outfit', sans-serif; font-size: 14px;">
+                            <input type="number" name="temperature" id="edit_temp" step="0.1" min="30" max="45" required style="width: 100%; padding: 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; font-family: 'Outfit', sans-serif; font-size: 14px;">
                         </div>
                         <div class="form-group" style="margin: 0;">
                             <label style="display: block; font-size: 12px; font-weight: 700; color: var(--text-body); text-transform: uppercase; margin-bottom: 8px;">Height (cm)</label>
-                            <input type="number" name="height" id="edit_height" step="0.1" style="width: 100%; padding: 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; font-family: 'Outfit', sans-serif; font-size: 14px;">
+                            <input type="number" name="height" id="edit_height" step="0.1" min="1" max="300" style="width: 100%; padding: 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; font-family: 'Outfit', sans-serif; font-size: 14px;">
                         </div>
                         <div class="form-group" style="margin: 0;">
                             <label style="display: block; font-size: 12px; font-weight: 700; color: var(--text-body); text-transform: uppercase; margin-bottom: 8px;">Weight (kg)</label>
-                            <input type="number" name="weight" id="edit_weight" step="0.1" style="width: 100%; padding: 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; font-family: 'Outfit', sans-serif; font-size: 14px;">
+                            <input type="number" name="weight" id="edit_weight" step="0.1" min="1" max="300" style="width: 100%; padding: 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; font-family: 'Outfit', sans-serif; font-size: 14px;">
                         </div>
                     </div>
 
@@ -814,7 +830,7 @@ try {
 
             document.getElementById('v-name').innerText = data.first_name + ' ' + data.last_name;
             document.getElementById('v-stu-id').innerText = stuId;
-            document.getElementById('v-course').innerText = data.course + ' - ' + data.year_level + 'th Year';
+            document.getElementById('v-course').innerText = data.course + ' - ' + (({1: '1st', 2: '2nd', 3: '3rd'})[data.year_level] || data.year_level + 'th') + ' Year';
             document.getElementById('v-complaint').innerText = data.complaint;
             document.getElementById('v-temp').innerText = data.temperature + ' °C';
             document.getElementById('v-height').innerText = data.height ? data.height + ' cm' : '--';
@@ -839,15 +855,29 @@ try {
             document.getElementById('editVisitModal').classList.add('active');
         }
 
-        function confirmDelete(id, formattedId, name) {
+        function confirmDelete(id, formattedId, name, linkedRecord) {
+            let title = 'Delete Visit Log?';
+            let text = `You are about to delete ${formattedId} for ${name}. This cannot be undone!`;
+            let confirmText = 'Yes, delete it';
+
+            // Finalized visits take their health record with them, so say so plainly.
+            if (linkedRecord) {
+                const recordText = linkedRecord.count > 1 ?
+                    `${linkedRecord.count} health records (including ${linkedRecord.id})` :
+                    `health record ${linkedRecord.id} (${linkedRecord.diagnosis}, ${linkedRecord.date})`;
+                title = 'Delete Visit and Health Record?';
+                text = `${formattedId} for ${name} is finalized and linked to ${recordText}. WARNING: Deleting this visit will also permanently delete its linked health record. This cannot be undone!`;
+                confirmText = 'Yes, delete both';
+            }
+
             Swal.fire({
-                title: 'Delete Visit Log?',
-                text: `You are about to delete ${formattedId} for ${name}. This cannot be undone!`,
+                title: title,
+                text: text,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#DC2626',
                 cancelButtonColor: '#64748B',
-                confirmButtonText: 'Yes, delete it'
+                confirmButtonText: confirmText
             }).then((result) => {
                 if (result.isConfirmed) {
                     // Show loading alert
@@ -868,6 +898,13 @@ try {
                     input.name = 'visit_id';
                     input.value = id;
                     form.appendChild(input);
+                    if (linkedRecord) {
+                        const linked = document.createElement('input');
+                        linked.type = 'hidden';
+                        linked.name = 'delete_linked';
+                        linked.value = '1';
+                        form.appendChild(linked);
+                    }
                     document.body.appendChild(form);
                     form.submit();
                 }
@@ -992,12 +1029,28 @@ try {
                     title = 'Success!';
                     if (success === 'updated') text = "Triage details updated successfully.";
                     if (success === 'deleted') text = "Visit log removed successfully.";
+                    if (success === 'deleted_with_record') text = "The visit and its linked health record were permanently deleted.";
                 }
                 if (error) {
                     icon = 'error';
                     title = 'Action Failed';
                     if (error === 'has_health_record') text = "Cannot delete this visit because it is linked to a finalized health record.";
+                    else if (error === 'empty_fields') text = "Please fill in all required fields.";
+                    else if (error === 'not_found') text = "This visit no longer exists. It may have been deleted already.";
+                    else if (error === 'invalid_id') text = "No visit was selected. Please try again.";
                     else text = "A database error occurred. Please try again.";
+
+                    // Rule messages are not system errors, so show them as a calm warning.
+                    const notices = {
+                        has_health_record: "Visit Can't Be Deleted",
+                        empty_fields: "Missing Information",
+                        not_found: "Visit Not Found",
+                        invalid_id: "No Visit Selected"
+                    };
+                    if (notices[error]) {
+                        icon = 'warning';
+                        title = notices[error];
+                    }
                 }
                 Swal.fire({
                     title,

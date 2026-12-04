@@ -3,8 +3,8 @@ require_once '../config/db_connect.php';
 require_once '../config/auth_check.php';
 
 // Date filters for the reporting window
-$from_date = isset($_GET['from']) ? $_GET['from'] : date('Y-m-01');
-$to_date = isset($_GET['to']) ? $_GET['to'] : date('Y-m-d');
+$from_date = !empty($_GET['from']) && strtotime($_GET['from']) ? $_GET['from'] : date('Y-m-01');
+$to_date = !empty($_GET['to']) && strtotime($_GET['to']) ? $_GET['to'] : date('Y-m-d');
 
 try {
     // Summary statistics
@@ -319,7 +319,7 @@ try {
                                             <?php if ($top_complaints): foreach ($top_complaints as $tc): ?>
                                                     <tr>
                                                         <td style="padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 13px;"><?php echo htmlspecialchars($tc['complaint']); ?></td>
-                                                        <td class="text-right" style="padding: 12px 16px; border-bottom: 1px solid var(--border); color: var(--brand-primary); font-weight: 700; font-size: 13px;"><?php echo $tc['count']; ?> Cases</td>
+                                                        <td class="text-right" style="padding: 12px 16px; border-bottom: 1px solid var(--border); color: var(--brand-primary); font-weight: 700; font-size: 13px;"><?php echo $tc['count'] . ($tc['count'] == 1 ? ' case' : ' cases'); ?></td>
                                                     </tr>
                                                 <?php endforeach;
                                             else: ?>
@@ -340,7 +340,7 @@ try {
                                             <?php if ($course_stats): foreach ($course_stats as $gs): ?>
                                                     <tr>
                                                         <td style="padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 13px;"><?php echo htmlspecialchars($gs['course']); ?></td>
-                                                        <td class="text-right" style="padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 13px;"><?php echo $gs['count']; ?> visits</td>
+                                                        <td class="text-right" style="padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 13px;"><?php echo $gs['count'] . ($gs['count'] == 1 ? ' visit' : ' visits'); ?></td>
                                                     </tr>
                                                 <?php endforeach;
                                             else: ?>

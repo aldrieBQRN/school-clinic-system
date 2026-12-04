@@ -1,51 +1,50 @@
 <?php
-
-/**
- * Delete a health record while keeping at least one record per visit.
- */
-
 session_start();
 require_once '../../config/db_connect.php';
 require_once '../../config/auth_check.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // Read the health record selected for deletion.
-    $record_id = trim($_POST['record_id'] ?? '');
+    $record_id = $_POST['record_id'] ?? '';
 
     if (empty($record_id)) {
-        die("Error: No Record ID provided for deletion.");
+        header("Location: ../../nurse/health_records.php?error=invalid");
+        exit();
     }
 
     try {
-        // Find the parent visit so we can avoid orphaning it.
-        $checkVisit = $conn->prepare("SELECT visit_id FROM health_records WHERE record_id = ?");
-        $checkVisit->execute([$record_id]);
-        $visit_id = $checkVisit->fetchColumn();
-
-        if (!$visit_id) {
-            header("Location: ../../nurse/health_records.php?error=record_not_found");
-            exit();
-        }
-
-        // Keep at least one health record linked to the visit.
-        $countRecords = $conn->prepare("SELECT COUNT(*) FROM health_records WHERE visit_id = ?");
-        $countRecords->execute([$visit_id]);
-        $recordCount = $countRecords->fetchColumn();
-
-        if ($recordCount <= 1) {
-            header("Location: ../../nurse/health_records.php?error=last_record_orphan&record_id=" . urlencode($record_id));
-            exit();
-        }
-
-        // Delete the selected record once the visit linkage is safe.
-        $query = "DELETE FROM health_records WHERE record_id = ?";
-        $stmt = $conn->prepare($query);
+        // 1. Find the visit_id linked to this health record before we delete it
+        $stmt = $conn->prepare("SELECT visit_id FROM health_records WHERE record_id = ?");
         $stmt->execute([$record_id]);
+        $visit_id = $stmt->fetchColumn();
 
-        header("Location: ../../nurse/health_records.php?success=record_deleted");
-        exit();
+        if ($visit_id) {
+            // Delete both rows together so a failure never leaves one without the other.
+            $conn->beginTransaction();
+
+            // 2. Delete the Health Record first
+            $deleteRecord = $conn->prepare("DELETE FROM health_records WHERE record_id = ?");
+            $deleteRecord->execute([$record_id]);
+
+            // 3. Delete the original Visit Log so it doesn't get left behind
+            $deleteVisit = $conn->prepare("DELETE FROM visits WHERE visit_id = ?");
+            $deleteVisit->execute([$visit_id]);
+
+            $conn->commit();
+
+            // Redirect back to the page with a success message
+            header("Location: ../../nurse/health_records.php?success=deleted");
+            exit();
+        } else {
+            header("Location: ../../nurse/health_records.php?error=not_found");
+            exit();
+        }
     } catch (PDOException $e) {
-        die("Database Error: Cannot delete this record. " . $e->getMessage());
+        if ($conn->inTransaction()) {
+            $conn->rollBack();
+        }
+        error_log("Delete Health Record Error: " . $e->getMessage());
+        header("Location: ../../nurse/health_records.php?error=db_fail");
+        exit();
     }
 } else {
     header("Location: ../../nurse/health_records.php");

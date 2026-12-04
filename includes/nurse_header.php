@@ -254,7 +254,7 @@ $page_prefix = isset($is_subfolder) && $is_subfolder ? '../' : '';
                                 <div class="notif-icon queue"><i class="ph ph-stethoscope"></i></div>
                                 <div class="notif-content">
                                     <div class="notif-title">Patient Waiting</div>
-                                    <div class="notif-desc"><strong><?php echo htmlspecialchars($q['first_name'] . ' ' . $q['last_name']); ?></strong> is in the queue (since <?php echo $q['time_in']; ?>).</div>
+                                    <div class="notif-desc"><strong><?php echo htmlspecialchars($q['first_name'] . ' ' . $q['last_name']); ?></strong> is in the queue (since <?php echo date('h:i A', strtotime($q['time_in'])); ?>).</div>
                                 </div>
                             </a>
                         <?php endforeach; ?>

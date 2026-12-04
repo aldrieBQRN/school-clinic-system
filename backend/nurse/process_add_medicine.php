@@ -21,10 +21,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         die("Error: Please fill in all required fields.");
     }
 
+    // Reject medicines that are already expired (Manila date, to match the database).
+    date_default_timezone_set('Asia/Manila');
+    $expiration = date('Y-m-d', strtotime($expiration));
+    if ($expiration < date('Y-m-d')) {
+        header("Location: ../../nurse/inventory.php?error=expired");
+        exit();
+    }
+
     // Derive stock status from the submitted quantity.
     $status = getMedicineStatus($quantity);
 
     try {
+        // Block duplicates, including different spacing, case and likely misspellings.
+        $match = findSimilarMedicine($conn, $name);
+
+        if ($match) {
+            header("Location: ../../nurse/inventory.php?error=duplicate&match_id=" . urlencode($match['med_id']) . "&match_name=" . urlencode($match['name']));
+            exit();
+        }
+
         $query = "INSERT INTO medicines (name, category, quantity, status, expiration) VALUES (?, ?, ?, ?, ?)";
         $stmt = $conn->prepare($query);
         $stmt->execute([$name, $category, $quantity, $status, $expiration]);

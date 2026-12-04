@@ -25,7 +25,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $date_logged = date('Y-m-d');
 
     if (empty($student_id) || empty($complaint) || empty($temperature)) {
-        die("Error: Please select a patient and provide the chief complaint and temperature.");
+        header("Location: ../../nurse/visits.php?error=empty_fields");
+        exit();
     }
 
     try {
@@ -58,7 +59,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header("Location: ../../nurse/visits.php?success=visit_logged");
         exit();
     } catch (PDOException $e) {
-        die("Database Error: " . $e->getMessage());
+        error_log("Log Visit Error: " . $e->getMessage());
+        header("Location: ../../nurse/visits.php?error=db_error");
+        exit();
     }
 } else {
     header("Location: ../../nurse/visits.php");

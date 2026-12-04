@@ -1,10 +1,11 @@
 <?php
 require_once '../config/db_connect.php';
 require_once '../config/auth_check.php';
+require_once '../config/medicine_helpers.php';
 
 // Pagination, search, and filters
 $limit = 10;
-$page = isset($_GET['page']) && is_numeric($_GET['page']) ? (int)$_GET['page'] : 1;
+$page = isset($_GET['page']) && is_numeric($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
 $offset = ($page - 1) * $limit;
 
 $search = isset($_GET['search']) ? trim($_GET['search']) : '';
@@ -588,7 +589,7 @@ try {
                                                 </td>
                                                 <td data-label="Diagnosis" style="font-weight: 600; color: var(--text-heading);"><?php echo htmlspecialchars($row['diagnosis']); ?></td>
                                                 <td data-label="Treatment" style="font-size: 13px; max-width: 250px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                                                    <?php echo htmlspecialchars($row['treatment']); ?>
+                                                    <?php echo formatTreatment($row['treatment']); ?>
                                                 </td>
                                                 <td data-label="Date & Time">
                                                     <div style="font-weight: 500; color: var(--text-heading);"><?php echo date("M d, Y", strtotime($row['record_date'])); ?></div>
@@ -597,7 +598,7 @@ try {
                                                 <td data-label="Actions" class="text-right" style="white-space: nowrap;">
                                                     <button class="action-btn" title="View Details" onclick='viewRecord(<?php echo $json_data; ?>, "<?php echo $f_rec_id; ?>", "VST-<?php echo str_pad($row['visit_id'], 4, "0", STR_PAD_LEFT); ?>", "<?php echo $f_stu_id; ?>")'><i class="ph ph-eye"></i></button>
                                                     <button class="action-btn edit-btn" title="Edit Record" onclick='openEditModal(<?php echo $json_data; ?>, "<?php echo $f_rec_id; ?>")'><i class="ph ph-pencil-simple"></i></button>
-                                                    <button class="action-btn delete-btn" title="Delete Record" onclick='confirmDelete(<?php echo $row["record_id"]; ?>, "<?php echo $f_rec_id; ?>", "<?php echo addslashes($full_name); ?>")'><i class="ph ph-trash"></i></button>
+                                                    <button class="action-btn delete-btn" title="Delete Record" onclick='confirmDelete(<?php echo $row["record_id"]; ?>, "<?php echo $f_rec_id; ?>", <?php echo htmlspecialchars(json_encode($row["first_name"] . " " . $row["last_name"]), ENT_QUOTES, "UTF-8"); ?>, "VST-<?php echo str_pad($row['visit_id'], 4, "0", STR_PAD_LEFT); ?>")'><i class="ph ph-trash"></i></button>
                                                 </td>
                                             </tr>
                                         <?php endforeach;
@@ -677,7 +678,7 @@ try {
                     </div>
                 </div>
                 <div class="detail-item"><label>Treatment</label>
-                    <p id="m-treatment"></p>
+                    <p id="m-treatment" style="white-space: pre-line;"></p>
                 </div>
             </div>
             <div class="modal-footer"><button type="button" class="btn btn-ghost" onclick="closeModal('recordModal')" style="border-radius: 8px;">Close Window</button></div>
@@ -783,15 +784,15 @@ try {
             openModal('editRecordModal');
         }
 
-        function confirmDelete(id, formattedId, name) {
+        function confirmDelete(id, formattedId, name, visitId) {
             Swal.fire({
-                title: 'Delete Medical Record?',
-                text: `You are about to delete ${formattedId} for ${name}. This cannot be undone!`,
+                title: 'Delete Health Record and Visit?',
+                text: `You are about to delete ${formattedId} for ${name}. WARNING: This will also permanently delete its linked visit record (${visitId}). This cannot be undone!`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#DC2626',
                 cancelButtonColor: '#64748B',
-                confirmButtonText: 'Yes, delete it'
+                confirmButtonText: 'Yes, delete both'
             }).then((result) => {
                 if (result.isConfirmed) {
                     // Show loading alert
@@ -935,15 +936,28 @@ try {
                 if (success) {
                     icon = 'success';
                     title = 'Success!';
-                    if (success === 'updated') text = "Medical record updated successfully.";
-                    if (success === 'deleted') text = "Medical record removed successfully.";
+                    if (success === 'record_updated' || success === 'updated') text = "Medical record updated successfully.";
+                    if (success === 'deleted') text = "The health record and its linked visit were permanently deleted.";
                 }
                 if (error) {
                     icon = 'error';
                     title = 'Action Failed';
-                    if (error === 'record_not_found') text = "Health record not found.";
+                    if (error === 'record_not_found' || error === 'not_found') text = "Health record not found.";
+                    else if (error === 'invalid') text = "No health record was selected. Please try again.";
                     else if (error === 'last_record_orphan') text = "Cannot delete - this is the only diagnosis record for this visit. A visit must have at least one diagnosis.";
                     else text = "A database error occurred. Please try again.";
+
+                    // Rule messages are not system errors, so show them as a calm warning.
+                    const notices = {
+                        record_not_found: "Record Not Found",
+                        not_found: "Record Not Found",
+                        invalid: "No Record Selected",
+                        last_record_orphan: "Record Can't Be Deleted"
+                    };
+                    if (notices[error]) {
+                        icon = 'warning';
+                        title = notices[error];
+                    }
                 }
                 Swal.fire({
                     title,

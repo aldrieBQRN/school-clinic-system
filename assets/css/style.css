@@ -23,10 +23,10 @@
     /* --- TEXT --- */
     --text-heading:    #0A2E1A;
     --text-body:       #2D4A38;
-    --text-muted:      #6B8A76;
-    --text-xmuted:     #9FBDAC;
+    --text-muted:      #4F6D5D;
+    --text-xmuted:     #5F7C6B;
     --text-on-dark:    rgba(255, 255, 255, 0.92);
-    --text-on-dark-2:  rgba(255, 255, 255, 0.55);
+    --text-on-dark-2:  rgba(255, 255, 255, 0.74);
 
     /* --- BORDERS & SHADOWS --- */
     --border:          #D8E6DD;
@@ -532,14 +532,6 @@ ul { list-style: none; }
     }
 }
 
-/* Hide empty columns natively on mobile */
-@media (max-width: 767px) {
-    .data-table th:nth-child(3),
-    .data-table td:nth-child(3),
-    .data-table th:nth-child(5),
-    .data-table td:nth-child(5) { display: none; }
-}
-
 /* Action Buttons */
 .action-btn { background: transparent; border: none; cursor: pointer; font-size: 14px; padding: 8px; border-radius: var(--r-sm); transition: all var(--t-fast); opacity: 0.7; display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; }
 @media (min-width: 768px) { .action-btn { font-size: 16px; padding: 6px; } }
@@ -569,9 +561,7 @@ ul { list-style: none; }
 
 /* Force 100% full-width stacked on all mobile screens (< 768px) */
 @media (max-width: 767px) {
-    /* Completely remove panel rounded corners on mobile to perfectly match screen edges */
-    .panel { border-radius: 0 !important; border-left: none; border-right: none; border-top: none; }
-    .filter-bar { align-items: stretch; border-radius: 0 !important; }
+    .filter-bar { align-items: stretch; }
 
     /* Make search perfectly full width and match input styles */
     .header-search { max-width: 100% !important; width: 100% !important; border-radius: var(--r-md); }
@@ -826,13 +816,195 @@ ul { list-style: none; }
 @media (min-width: 768px) { .sidebar-overlay { display: none !important; } }
 @media (max-width: 767px) { .hide-mobile { display: none !important; } .full-width-mobile { width: 100% !important; } }
 @media (min-width: 768px) { .show-only-mobile { display: none !important; } }
-@media (hover: none) and (pointer: coarse) { .btn, .action-btn, a { padding: 10px 14px; min-height: 44px; min-width: 44px; } }
+@media (hover: none) and (pointer: coarse) { .btn, .action-btn { min-height: 44px; min-width: 44px; } }
 @supports (padding: max(0px)) { .sidebar { padding-left: max(0px, env(safe-area-inset-left)); } }
+
+/* =========================================
+   17. POLISH LAYER
+   Pages carry their own <style> blocks that load after this file, so these
+   shared rules are prefixed with `body` to take precedence.
+   ========================================= */
+
+/* --- TYPE: DM Serif Display has one weight; never let the browser fake a bold --- */
+html { font-synthesis-weight: none; }
+button, input, select, textarea { font-family: inherit; }
+.page-title, .panel-title, .modal-title { text-wrap: balance; }
+.stat-value, .stock-count, .header-date, .notif-badge, .page-btn, .complaint-value { font-variant-numeric: tabular-nums; }
+
+/* The breadcrumb already names the section on larger screens */
+@media (min-width: 768px) { body .page-header .page-eyebrow { display: none; } }
+
+/* --- KEYBOARD FOCUS --- */
+:where(a, button, [tabindex]):focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
+.sidebar :where(a, button):focus-visible { outline-color: var(--brand-accent-lt); outline-offset: -2px; }
+
+/* --- CARDS & PANELS --- */
+body .content-body > .panel { box-shadow: var(--shadow-sm) !important; }
+body .stat-card:hover { transform: none; box-shadow: none; border-color: var(--border); }
+body .stat-card::before { background: var(--bar-c1, var(--brand-primary)); }
+@media (min-width: 1180px) { body .dashboard-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 768px) and (max-width: 1179px) { body .dashboard-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+    body .dashboard-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    body .stat-card { padding: 16px; }
+    body .stat-card-header { margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
+    body .stat-icon-wrap { width: 36px; height: 36px; font-size: 18px; }
+    body .stat-trend { font-size: 11px; padding: 3px 8px; }
+    body .stat-value { font-size: 30px; }
+    body .stat-label { font-size: 11px; letter-spacing: 0.3px; }
+    body .stat-desc { font-size: 12px; }
+}
+
+/* --- BADGES --- */
+body .badge { white-space: nowrap; }
+.badge-gold { color: #8A5D10; }
+.dispensed-note { margin-top: 3px; overflow: hidden; text-overflow: ellipsis; }
+.exp-note { display: block; width: fit-content; margin-top: 5px; }
+
+/* --- TABLES --- */
+body .data-table td[data-label$=" ID"] { font-family: inherit !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+body .data-table td[data-label="Username"], body .data-table td[data-label="Username"] * { font-family: inherit !important; }
+body .data-table td[data-label*="Date"] { white-space: nowrap; font-variant-numeric: tabular-nums; }
+body .data-table td:is([data-label="Patient Details"], [data-label="Patient Name"], [data-label="Staff Name"]) > div:first-child, body .data-table td[data-label="Patient Name"] { font-weight: 600 !important; }
+body .action-btn { color: var(--text-muted); opacity: 1; }
+body .action-btn:hover { background: #E3EFE7; color: var(--brand-primary); }
+body .action-btn.delete-btn:hover { background: #FEE2E2; color: #C0392B; }
+body .action-btn[disabled] { opacity: 0.4; }
+
+@media (min-width: 768px) {
+    body .data-table[class] th, body .data-table[class] td { padding-left: 16px; padding-right: 16px; }
+    body .data-table[class] th:first-child, body .data-table[class] td:first-child { padding-left: 24px; }
+    body .data-table td[data-label="Nurse Notes"] > div { max-width: 170px !important; }
+
+    /* Row actions stay reachable when a wide table scrolls sideways */
+    body .table-responsive .data-table tbody tr { background: var(--bg-card); }
+    body .table-responsive .data-table tbody tr:hover { background: #F6F9F7; }
+    body .table-responsive .data-table td[data-label="Actions"] { position: sticky; right: 0; background: inherit; z-index: 1; }
+    body .table-responsive .data-table:has(td[data-label="Actions"]) th:last-child { position: sticky; right: 0; z-index: 11; }
+
+    /* Column headings stay pinned under the top bar while the page scrolls.
+       script.js adds .sticky-head only when the table fits its box; wider tables keep sideways scrolling. */
+    body .table-responsive .data-table { min-width: 0; } /* let tables that can fit wrap instead of forcing a sideways scroll */
+    body .table-responsive.sticky-head { overflow: visible; }
+    body .table-responsive.sticky-head .data-table td[data-label="Actions"]::before,
+    body .table-responsive.sticky-head .data-table th:last-child::before { display: none; } /* nothing scrolls sideways, so no edge shadow */
+    body .panel:has(.sticky-head) { overflow: clip; } /* clip still rounds the corners but, unlike hidden, keeps sticky working */
+    body .table-responsive.sticky-head .data-table thead th { position: sticky; top: var(--header-h); z-index: 10; background-color: #F0F4F1; box-shadow: inset 0 -1px 0 var(--border); }
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+    body .data-table td[data-label="Age"] { white-space: nowrap; }
+    /* Narrower screens: two-line headings and tighter cells let more tables fit, so their headings can stay pinned */
+    body .data-table[class] th { white-space: normal; }
+    body .data-table[class] th, body .data-table[class] td { padding-left: 12px; padding-right: 12px; }
+    body .data-table[class] th:first-child, body .data-table[class] td:first-child { padding-left: 18px; }
+    body .table-responsive .data-table td[data-label="Actions"]::before,
+    body .table-responsive .data-table:has(td[data-label="Actions"]) th:last-child::before {
+        content: ''; position: absolute; top: 0; bottom: 0; left: -12px; width: 12px; pointer-events: none;
+        background: linear-gradient(to right, transparent, rgba(10, 46, 26, 0.09)); border-right: 1px solid var(--border);
+    }
+}
+
+/* --- FILTERS & FORM CONTROLS --- */
+body select.filter-select, body .form-group select {
+    appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%234F6D5D' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important; background-position: right 12px center !important;
+    padding-right: 34px !important; text-overflow: ellipsis;
+}
+body .filter-select, body .date-input { min-height: 38px; border-radius: 8px; }
+body .filter-bar .btn { min-height: 38px; border-radius: 8px !important; }
+body .filter-bar .header-search { border-radius: 8px; width: 280px; padding: 8px 14px; }
+body .date-label { text-transform: none; font-size: 13px; font-weight: 500; }
+body .filter-select:focus-visible, body .date-input:focus-visible { border-color: var(--brand-primary); box-shadow: 0 0 0 3px var(--brand-glow); outline: none; }
+body .modal-box .form-group input, body .modal-box .form-group select, body .modal-box .form-group textarea { background-color: var(--bg-card) !important; }
+body .form-group input:focus, body .form-group select:focus, body .form-group textarea:focus { border-color: var(--brand-primary) !important; box-shadow: 0 0 0 3px var(--brand-glow); }
+
+/* --- MODALS & ALERTS --- */
+body .modal-overlay { background: rgba(10, 46, 26, 0.55); }
+body .modal-box { background: #F7FAF8; border-radius: var(--r-lg); }
+body .modal-body [style*="grid-template-columns: 1fr 1fr"] { align-items: end; }
+body .modal-box [style*="monospace"] { font-family: inherit !important; font-variant-numeric: tabular-nums; }
+body .modal-header { border-radius: var(--r-lg) var(--r-lg) 0 0; }
+body .modal-footer { border-radius: 0 0 var(--r-lg) var(--r-lg); }
+body .swal2-popup { border-radius: var(--r-lg) !important; padding: 28px 24px 26px !important; width: 27em; }
+body .swal2-title { font-size: 24px !important; padding-top: 12px !important; }
+body .swal2-html-container { font-size: 15px !important; line-height: 1.55 !important; color: var(--text-body) !important; }
+body .swal2-icon { transform: scale(0.8); margin: 8px auto 0 !important; }
+body .swal2-actions { gap: 8px; margin-top: 22px !important; }
+body .swal2-styled { font-family: inherit !important; font-size: 14px !important; font-weight: 600 !important; border-radius: var(--r-md) !important; padding: 11px 22px !important; margin: 0 !important; box-shadow: none; }
+body .swal2-styled:focus-visible { box-shadow: 0 0 0 3px var(--brand-glow) !important; }
+body .swal2-container.swal2-backdrop-show { background: rgba(10, 46, 26, 0.55) !important; }
+/* A warning with a Cancel button confirms a deletion, so its confirm button is red.
+   A warning without Cancel is only a notice and keeps the normal button. */
+body .swal2-popup.swal2-icon-warning:has(.swal2-cancel:not([style*="none"])) .swal2-confirm { background-color: #C0392B !important; }
+body .swal2-popup.swal2-icon-warning:has(.swal2-cancel:not([style*="none"])) .swal2-confirm:focus-visible { box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.28) !important; }
+body .swal2-cancel { background: var(--bg-card) !important; color: var(--text-body) !important; border: 1px solid var(--border-dark) !important; }
+body .swal2-cancel:hover { background: var(--bg-base) !important; }
+
+/* --- PHONES --- */
+@media (max-width: 767px) {
+    body .content-body > .panel { border-radius: var(--r-lg) !important; }
+    body .form-panel { padding: 20px 16px !important; }
+    body .form-panel [style*="minmax(300px"] { gap: 0 !important; }
+    body .modal-box .form-grid-2, body .modal-box .form-grid-3 { gap: 0; }
+    body .visit-summary { padding: 16px !important; }
+    body .visit-summary-grid { grid-template-columns: 1fr 1fr !important; align-items: start !important; }
+    body .medicine-row { grid-template-columns: minmax(0, 1fr) 84px auto !important; gap: 10px !important; }
+    .user-pill { padding: 4px; }
+
+    /* Filters: date labels sit beside their field, everything else spans the row */
+    body .filter-bar { flex-direction: column; align-items: stretch; padding: 14px 16px; }
+    body .filter-bar .header-search { width: 100% !important; }
+    body .filter-group { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 12px; }
+    body .filter-group > .filter-select, body .filter-group > .btn { grid-column: 1 / -1; }
+    body .filter-group .filter-select, body .filter-group .date-input { min-height: 44px; }
+
+    /* Records become cards: name first, then label/value pairs */
+    body .data-table:has(td[data-label]) { min-width: 0; display: block; }
+    body .data-table:has(td[data-label]) tbody tr { display: block; margin: 0 !important; padding: 16px; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; box-shadow: none; }
+    body .data-table tbody td[data-label] {
+        display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 0 12px; align-items: start; align-content: start;
+        padding: 5px 0; border: 0; text-align: left; width: 100%;
+        max-width: none !important; white-space: normal !important; overflow: visible !important;
+    }
+    body .data-table tbody td[data-label]::before { grid-row: 1 / span 2; margin: 0; max-width: none; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; font-family: inherit; color: var(--text-muted); }
+    body .data-table tbody td[data-label] > * { grid-column: 2; text-align: left !important; justify-self: start; margin-top: 0; }
+    body .data-table tbody td[data-label] > div { max-width: 100% !important; white-space: normal !important; }
+    body .data-table tbody tr > td[data-label]:nth-child(1) { display: block; padding: 0; font-size: 12px; }
+    body .data-table tbody tr > td[data-label]:nth-child(2) { display: block; padding: 0 0 8px; font-size: 16px; font-weight: 600; color: var(--text-heading); }
+    body .data-table tbody tr > td[data-label]:nth-child(2) .med-name { font-size: 16px; }
+    body .data-table tbody tr > td[data-label]:nth-child(-n+2)::before { display: none; }
+    body .data-table tbody td[data-label="Vitals"] .badge { margin-bottom: 4px !important; }
+    body .data-table tbody td[data-label="Actions"] { display: flex; justify-content: flex-start; align-items: center; gap: 4px; margin: 6px 0 -8px -12px; padding: 0; background: none; border: 0; width: auto; }
+    body .data-table tbody td[data-label="Actions"] > div { display: flex; gap: 4px; justify-content: flex-start !important; }
+    body .action-btn { width: 44px; height: 44px; font-size: 20px; padding: 0; }
+
+    /* Tables without cell labels (reports, empty states) stay as tables */
+    body .data-table:not(:has(td[data-label])) { display: table; min-width: 0; }
+    body .data-table:not(:has(td[data-label])) thead { display: table-header-group; }
+    body .data-table:not(:has(td[data-label])) tbody { display: table-row-group; }
+    body .data-table:not(:has(td[data-label])) tr { display: table-row; }
+    body .data-table:not(:has(td[data-label])) :is(th, td) { display: table-cell; width: auto; padding: 12px 10px; }
+    body .data-table:not(:has(td[data-label])) td:not(.text-right) { text-align: left; }
+    body .data-table:not(:has(td[data-label])) td::before { display: none; }
+}
+@media (max-width: 479px) {
+    body .modal-overlay { padding: 12px; }
+    body .modal-footer { display: flex; flex-direction: column-reverse; }
+}
+
+/* --- REDUCED MOTION --- */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+    .spinner-icon, .ph-spinner-gap { animation-duration: 1s !important; animation-iteration-count: infinite !important; }
+}
 
 /* =========================================
    PRINT MEDIA QUERY
    ========================================= */
 @media print {
+    body .table-responsive .data-table thead th { position: static !important; }
     .sidebar, .main-header, .print-hide, .page-actions { display: none !important; }
     .wrapper, .main-container, .content-body { height: auto; overflow: visible; padding: 0; margin: 0; background: white; }
     .report-summary-card, .panel { border: 1px solid #000; box-shadow: none; break-inside: avoid; }

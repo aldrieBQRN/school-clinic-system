@@ -5,6 +5,9 @@
  * Establishes the shared PDO connection.
  */
 
+// Keep PHP dates and times aligned with the database's local time.
+date_default_timezone_set('Asia/Manila');
+
 $host = 'localhost';
 $dbname = 'kccf_clinic_db';
 $username = 'root';

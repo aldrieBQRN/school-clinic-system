@@ -5,7 +5,7 @@ require_once '../config/auth_check.php';
 
 // Pagination and search
 $limit = 10;
-$page = isset($_GET['page']) && is_numeric($_GET['page']) ? (int)$_GET['page'] : 1;
+$page = isset($_GET['page']) && is_numeric($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
 $offset = ($page - 1) * $limit;
 $search = isset($_GET['search']) ? trim($_GET['search']) : '';
 
@@ -467,15 +467,15 @@ try {
                     <div class="form-grid-3">
                         <div class="form-group">
                             <label>Temp (°C)</label>
-                            <input type="number" name="temperature" step="0.1" placeholder="36.5" required>
+                            <input type="number" name="temperature" step="0.1" min="30" max="45" placeholder="36.5" required>
                         </div>
                         <div class="form-group">
                             <label>Height (cm)</label>
-                            <input type="number" name="height" step="0.1" placeholder="e.g. 165">
+                            <input type="number" name="height" step="0.1" min="1" max="300" placeholder="e.g. 165">
                         </div>
                         <div class="form-group">
                             <label>Weight (kg)</label>
-                            <input type="number" name="weight" step="0.1" placeholder="e.g. 55">
+                            <input type="number" name="weight" step="0.1" min="1" max="300" placeholder="e.g. 55">
                         </div>
                     </div>
 
@@ -523,15 +523,15 @@ try {
                     <div class="form-grid-3">
                         <div class="form-group">
                             <label>Temp (°C)</label>
-                            <input type="number" name="temperature" id="edit_temp" step="0.1" required>
+                            <input type="number" name="temperature" id="edit_temp" step="0.1" min="30" max="45" required>
                         </div>
                         <div class="form-group">
                             <label>Height (cm)</label>
-                            <input type="number" name="height" id="edit_height" step="0.1">
+                            <input type="number" name="height" id="edit_height" step="0.1" min="1" max="300">
                         </div>
                         <div class="form-group">
                             <label>Weight (kg)</label>
-                            <input type="number" name="weight" id="edit_weight" step="0.1">
+                            <input type="number" name="weight" id="edit_weight" step="0.1" min="1" max="300">
                         </div>
                     </div>
 
@@ -680,16 +680,37 @@ try {
                 if (success) {
                     icon = 'success';
                     title = 'Success!';
-                    if (success === 'logged') text = "Patient has been successfully added to the queue.";
+                    if (success === 'visit_logged') text = "Patient has been successfully added to the queue.";
                     else if (success === 'updated') text = "Queue triage details have been updated.";
                     else if (success === 'deleted') text = "Visit was successfully removed from the queue.";
-                    else if (success === 'finalized') text = "Visit has been finalized and archived.";
+                    else if (success === 'consultation_completed') text = "Visit has been finalized and archived.";
                 }
                 if (error) {
                     icon = 'error';
                     title = 'Action Failed';
-                    if (error === 'has_health_record') text = "Cannot delete this visit because it is linked to a finalized health record.";
+                    if (error === 'has_health_record') text = "This visit was finalized in the meantime, so it is no longer in the queue. You can find it in the Visit Log.";
+                    else if (error === 'expired') text = "Consultation was not finalized because a selected medicine is already expired. Please finalize again using a non-expired medicine.";
+                    else if (error === 'insufficient_stock') text = "Consultation was not finalized because the requested medicine quantity exceeds the available stock. Please finalize again with a lower quantity.";
+                    else if (error === 'not_active') text = "This visit has already been finalized or is no longer in the queue.";
+                    else if (error === 'empty_fields') text = "Please select a patient and fill in all required fields.";
+                    else if (error === 'not_found') text = "This visit is no longer in the queue. It may have been removed already.";
+                    else if (error === 'invalid_id') text = "No visit was selected. Please try again.";
                     else text = "A database error occurred. Please try again.";
+
+                    // Rule messages are not system errors, so show them as a calm warning.
+                    const notices = {
+                        has_health_record: "Visit Already Finalized",
+                        not_found: "Visit Not Found",
+                        invalid_id: "No Visit Selected",
+                        expired: "Expired Medicine",
+                        insufficient_stock: "Not Enough Stock",
+                        not_active: "Visit Already Finalized",
+                        empty_fields: "Missing Information"
+                    };
+                    if (notices[error]) {
+                        icon = 'warning';
+                        title = notices[error];
+                    }
                 }
                 Swal.fire({
                     title,
@@ -760,7 +781,13 @@ try {
             filterPatientList();
         });
 
-        pSearchInput.addEventListener('input', filterPatientList);
+        // Typing clears the previous pick so a visit is never saved to the wrong student.
+        pSearchInput.addEventListener('input', function() {
+            pHiddenInput.value = '';
+            pSearchInput.setCustomValidity('Please select a student from the list.');
+            pDropdownList.classList.add('active');
+            filterPatientList();
+        });
 
         function filterPatientList() {
             const filter = pSearchInput.value.toLowerCase();
@@ -790,6 +817,7 @@ try {
             pItems[i].addEventListener('click', function() {
                 pSearchInput.value = this.textContent.trim();
                 pHiddenInput.value = this.getAttribute('data-value');
+                pSearchInput.setCustomValidity('');
                 pDropdownList.classList.remove('active');
             });
         }
@@ -797,7 +825,10 @@ try {
         document.addEventListener('click', function(e) {
             if (!pSearchInput.contains(e.target) && !pDropdownList.contains(e.target)) {
                 pDropdownList.classList.remove('active');
-                if (pHiddenInput.value === '') pSearchInput.value = '';
+                if (pHiddenInput.value === '') {
+                    pSearchInput.value = '';
+                    pSearchInput.setCustomValidity('');
+                }
             }
         });
 

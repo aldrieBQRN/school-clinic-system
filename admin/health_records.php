@@ -1,11 +1,12 @@
 <?php
 require_once '../config/db_connect.php';
 require_once '../config/auth_check.php';
+require_once '../config/medicine_helpers.php';
 
 // Pagination, search, and filters
-$limit = 10;
-$page = isset($_GET['page']) && is_numeric($_GET['page']) ? (int)$_GET['page'] : 1;
-$offset = ($page - 1) * $limit;
+$limit = isset($_GET['export']) ? 100000 : 10; // Exports include every matching row
+$page = isset($_GET['page']) && is_numeric($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
+$offset = isset($_GET['export']) ? 0 : ($page - 1) * $limit;
 
 $search = isset($_GET['search']) ? trim($_GET['search']) : '';
 $course_filter = isset($_GET['course']) ? $_GET['course'] : '';
@@ -500,7 +501,7 @@ try {
                                                     </td>
                                                     <td data-label="Diagnosis" style="font-weight: 600; color: var(--text-heading);"><?php echo htmlspecialchars($row['diagnosis']); ?></td>
                                                     <td data-label="Treatment" style="font-size: 13px; max-width: 250px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                                                        <?php echo htmlspecialchars($row['treatment']); ?>
+                                                        <?php echo formatTreatment($row['treatment']); ?>
                                                     </td>
                                                     <td data-label="Date & Time">
                                                         <div style="font-weight: 500; color: var(--text-heading);"><?php echo date("M d, Y", strtotime($row['record_date'])); ?></div>
@@ -583,7 +584,7 @@ try {
                     </div>
                 </div>
                 <div class="detail-item"><label>Treatment</label>
-                    <p id="m-treatment"></p>
+                    <p id="m-treatment" style="white-space: pre-line;"></p>
                 </div>
             </div>
             <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('recordModal')" style="border-radius: 8px;">Close Window</button></div>
@@ -694,42 +695,10 @@ try {
         });
 
         function exportToPDF() {
-            const element = document.getElementById('pdfExportArea');
-            const clone = element.cloneNode(true);
-            clone.style.background = '#ffffff';
-            clone.style.padding = '20px';
-            clone.querySelector('#pdfHeader').style.display = 'block';
-            clone.querySelectorAll('.action-col').forEach(el => el.remove());
-
-            const hiddenWrapper = document.createElement('div');
-            hiddenWrapper.style.position = 'absolute';
-            hiddenWrapper.style.left = '-9999px';
-            hiddenWrapper.appendChild(clone);
-            document.body.appendChild(hiddenWrapper);
-
-            html2pdf().set({
-                margin: 0.5,
-                filename: 'KCCF_Health_Records.pdf',
-                image: {
-                    type: 'jpeg',
-                    quality: 0.98
-                },
-                html2canvas: {
-                    scale: 2,
-                    useCORS: true
-                },
-                jsPDF: {
-                    unit: 'in',
-                    format: 'letter',
-                    orientation: 'landscape'
-                },
-                pagebreak: {
-                    mode: 'css',
-                    avoid: 'tr'
-                }
-            }).from(clone).save().then(() => document.body.removeChild(hiddenWrapper));
+            exportFilteredPDF('KCCF_Health_Records.pdf');
         }
     </script>
+    <script src="../assets/js/pdf_export.js"></script>
     <script src="../assets/js/script.js"></script>
 </body>
 

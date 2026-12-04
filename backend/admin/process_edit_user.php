@@ -25,6 +25,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Prevent duplicate usernames when editing a different account.
     try {
         // Prevent duplicate usernames when editing an existing account.
+        // Admins cannot lock themselves out of the system.
+        if ((int)$user_id === (int)$_SESSION['user_id'] && $status !== 'Active') {
+            header("Location: ../../admin/manage_users.php?error=self_deactivate");
+            exit();
+        }
+        if ((int)$user_id === (int)$_SESSION['user_id'] && $role !== 'Admin') {
+            header("Location: ../../admin/manage_users.php?error=self_role");
+            exit();
+        }
+
         $checkStmt = $conn->prepare("SELECT COUNT(*) FROM users WHERE username = ? AND user_id != ?");
         $checkStmt->execute([$username, $user_id]);
         if ($checkStmt->fetchColumn() > 0) {

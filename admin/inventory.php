@@ -1,11 +1,15 @@
 <?php
 require_once '../config/db_connect.php';
 require_once '../config/auth_check.php';
+require_once '../config/medicine_helpers.php';
+
+// Keep date checks aligned with the database's local date.
+date_default_timezone_set('Asia/Manila');
 
 // Pagination and search filters
-$limit = 10;
-$page = isset($_GET['page']) && is_numeric($_GET['page']) ? (int)$_GET['page'] : 1;
-$offset = ($page - 1) * $limit;
+$limit = isset($_GET['export']) ? 100000 : 10; // Exports include every matching row
+$page = isset($_GET['page']) && is_numeric($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
+$offset = isset($_GET['export']) ? 0 : ($page - 1) * $limit;
 
 $search = isset($_GET['search']) ? trim($_GET['search']) : '';
 $category_filter = isset($_GET['category']) ? $_GET['category'] : '';
@@ -502,9 +506,9 @@ try {
                                                         <div class="med-name"><?php echo htmlspecialchars($med['name']); ?></div>
                                                         <div class="med-category"><?php echo htmlspecialchars($med['category']); ?></div>
                                                     </td>
-                                                    <td data-label="Stock Level"><span class="stock-count" style="color: <?php echo $qty_color; ?>; font-weight: 700;"><?php echo $qty; ?></span> units</td>
+                                                    <td data-label="Stock Level"><div><span class="stock-count" style="color: <?php echo $qty_color; ?>; font-weight: 700;"><?php echo $qty; ?></span> units</div></td>
                                                     <td data-label="Status"><span class="<?php echo $badge_class; ?>" style="<?php echo $badge_style; ?>"><?php echo $status_text; ?></span></td>
-                                                    <td data-label="Expiration Date"><?php echo $exp_date; ?></td>
+                                                    <td data-label="Expiration Date"><div><?php echo $exp_date; ?></div><?php echo getExpirationNotice($med['expiration']); ?></td>
                                                     <td data-label="Actions" class="text-right action-col">
                                                         <button class="action-btn" style="border-radius: 8px;" onclick='viewMed(<?php echo $json_data; ?>, "<?php echo $formatted_med_id; ?>", "<?php echo $qty; ?>", "<?php echo $status_text; ?>", "<?php echo $badge_class; ?>", "<?php echo $badge_style; ?>")' title="View Details">
                                                             <i class="ph ph-eye" style="font-size: 18px;"></i>
@@ -692,51 +696,10 @@ try {
         // EXPORT TO PDF (INVISIBLE CLONE METHOD WITH PAGE BREAK FIX)
         // ==========================================
         function exportToPDF() {
-            const element = document.getElementById('pdfExportArea');
-            const clone = element.cloneNode(true);
-
-            clone.style.background = '#ffffff';
-            clone.style.padding = '20px';
-            clone.querySelector('#pdfHeader').style.display = 'block';
-            clone.querySelectorAll('.action-col').forEach(el => el.remove());
-
-            const tableContainer = clone.querySelector('#tableContainer');
-            tableContainer.style.overflow = 'visible';
-
-            const hiddenWrapper = document.createElement('div');
-            hiddenWrapper.style.position = 'absolute';
-            hiddenWrapper.style.left = '-9999px';
-            hiddenWrapper.appendChild(clone);
-            document.body.appendChild(hiddenWrapper);
-
-            const opt = {
-                margin: 0.5,
-                filename: 'KCCF_Inventory_Report.pdf',
-                image: {
-                    type: 'jpeg',
-                    quality: 0.98
-                },
-                html2canvas: {
-                    scale: 2,
-                    useCORS: true,
-                    backgroundColor: '#ffffff'
-                },
-                jsPDF: {
-                    unit: 'in',
-                    format: 'letter',
-                    orientation: 'landscape'
-                },
-                pagebreak: {
-                    mode: 'css',
-                    avoid: 'tr'
-                }
-            };
-
-            html2pdf().set(opt).from(clone).save().then(() => {
-                document.body.removeChild(hiddenWrapper);
-            });
+            exportFilteredPDF('KCCF_Inventory_Report.pdf');
         }
     </script>
+    <script src="../assets/js/pdf_export.js"></script>
     <script src="../assets/js/script.js"></script>
 </body>
 

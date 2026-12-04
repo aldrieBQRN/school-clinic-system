@@ -39,7 +39,7 @@ require_once '../../config/auth_check.php';
                     </div>
                 </div>
 
-                <div class="panel" style="width: 100%; padding: 32px; box-sizing: border-box;">
+                <div class="panel form-panel" style="width: 100%; padding: 32px; box-sizing: border-box;">
                     <form action="../../backend/nurse/process_register_student.php" method="POST">
 
                         <h3 style="font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--text-heading); margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 10px;">

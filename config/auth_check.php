@@ -12,23 +12,22 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-if (!isset($_SESSION['user_id']) || !isset($_SESSION['role'])) {
-    $login_path = (isset($is_subfolder) && $is_subfolder) ? '../../index.php' : '../index.php';
+$current_uri = strtolower($_SERVER['REQUEST_URI']);
 
-    header("Location: " . $login_path . "?error=unauthorized");
+// Subfolder pages and backend handlers sit two levels below the project root.
+$root_path = ((isset($is_subfolder) && $is_subfolder) || strpos($current_uri, '/backend/') !== false) ? '../../' : '../';
+
+if (!isset($_SESSION['user_id']) || !isset($_SESSION['role'])) {
+    header("Location: " . $root_path . "index.php?error=unauthorized");
     exit();
 }
 
-$current_uri = strtolower($_SERVER['REQUEST_URI']);
-
 if (strpos($current_uri, '/admin/') !== false && $_SESSION['role'] !== 'Admin') {
-    $redirect_path = (isset($is_subfolder) && $is_subfolder) ? '../../nurse/dashboard.php' : '../nurse/dashboard.php';
-    header("Location: " . $redirect_path);
+    header("Location: " . $root_path . "nurse/dashboard.php");
     exit();
 }
 
 if (strpos($current_uri, '/nurse/') !== false && $_SESSION['role'] !== 'Nurse') {
-    $redirect_path = (isset($is_subfolder) && $is_subfolder) ? '../../admin/dashboard.php' : '../admin/dashboard.php';
-    header("Location: " . $redirect_path);
+    header("Location: " . $root_path . "admin/dashboard.php");
     exit();
 }

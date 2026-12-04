@@ -3,9 +3,9 @@ require_once '../config/db_connect.php';
 require_once '../config/auth_check.php';
 
 // Pagination, search, and filters
-$limit = 10;
-$page = isset($_GET['page']) && is_numeric($_GET['page']) ? (int)$_GET['page'] : 1;
-$offset = ($page - 1) * $limit;
+$limit = isset($_GET['export']) ? 100000 : 10; // Exports include every matching row
+$page = isset($_GET['page']) && is_numeric($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
+$offset = isset($_GET['export']) ? 0 : ($page - 1) * $limit;
 
 $search = isset($_GET['search']) ? trim($_GET['search']) : '';
 $role_filter = isset($_GET['role']) ? $_GET['role'] : '';
@@ -666,6 +666,7 @@ try {
                             </select>
                         </div>
                     </div>
+                    <p id="selfStatusNote" style="display: none; font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">You cannot deactivate the account you are signed in with or change its role.</p>
                     <div class="form-group" style="margin-top: 10px;">
                         <label>Reset Password (Optional)</label>
                         <input type="password" name="new_password" class="form-control" placeholder="Leave blank to keep current password">
@@ -699,6 +700,12 @@ try {
             document.getElementById('edit_username').value = data.username;
             document.getElementById('edit_role').value = data.role;
             document.getElementById('edit_status').value = data.status;
+
+            // Signed-in admins cannot deactivate their own account.
+            const isSelf = Number(data.user_id) === <?php echo (int)$_SESSION['user_id']; ?>;
+            document.querySelector('#edit_status option[value="Inactive"]').disabled = isSelf;
+            document.querySelector('#edit_role option[value="Nurse"]').disabled = isSelf;
+            document.getElementById('selfStatusNote').style.display = isSelf ? 'block' : 'none';
             document.getElementById('editUserModal').classList.add('active');
         }
 
@@ -742,7 +749,22 @@ try {
                     icon = 'error';
                     title = 'Action Failed';
                     if (error === 'username_taken') text = "That username is already in use.";
-                    else if (error === 'db_fail') text = "A database error occurred. Please try again.";
+                    else if (error === 'self_deactivate') text = "You cannot deactivate your own account while signed in. Ask another administrator to do this.";
+                    else if (error === 'self_role') text = "You cannot change your own role while signed in. Ask another administrator to do this.";
+                    else if (error === 'empty_fields') text = "Please fill in all required fields.";
+                    else text = "A database error occurred. Please try again.";
+
+                    // Rule messages are not system errors, so show them as a calm warning.
+                    const notices = {
+                        username_taken: "Username Already Taken",
+                        self_deactivate: "Can't Deactivate Your Account",
+                        self_role: "Can't Change Your Own Role",
+                        empty_fields: "Missing Information"
+                    };
+                    if (notices[error]) {
+                        icon = 'warning';
+                        title = notices[error];
+                    }
                 }
 
                 Swal.fire({
@@ -804,43 +826,10 @@ try {
 
         // PDF Exporter
         function exportToPDF() {
-            const element = document.getElementById('pdfExportArea');
-            const clone = element.cloneNode(true);
-
-            clone.style.background = '#ffffff';
-            clone.style.padding = '20px';
-            clone.querySelector('#pdfHeader').style.display = 'block';
-            clone.querySelectorAll('.action-col').forEach(el => el.remove());
-
-            const hiddenWrapper = document.createElement('div');
-            hiddenWrapper.style.position = 'absolute';
-            hiddenWrapper.style.left = '-9999px';
-            hiddenWrapper.appendChild(clone);
-            document.body.appendChild(hiddenWrapper);
-
-            html2pdf().set({
-                margin: 0.5,
-                filename: 'KCCF_Staff_Accounts.pdf',
-                image: {
-                    type: 'jpeg',
-                    quality: 0.98
-                },
-                html2canvas: {
-                    scale: 2,
-                    useCORS: true
-                },
-                jsPDF: {
-                    unit: 'in',
-                    format: 'letter',
-                    orientation: 'landscape'
-                },
-                pagebreak: {
-                    mode: 'css',
-                    avoid: 'tr'
-                }
-            }).from(clone).save().then(() => document.body.removeChild(hiddenWrapper));
+            exportFilteredPDF('KCCF_Staff_Accounts.pdf');
         }
     </script>
+    <script src="../assets/js/pdf_export.js"></script>
     <script src="../assets/js/script.js"></script>
 </body>
 

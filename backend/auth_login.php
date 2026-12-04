@@ -15,6 +15,22 @@ session_start();
 
 require_once '../config/db_connect.php';
 
+$redirect_user = function (array $userData): void {
+    $_SESSION['user_id'] = $userData['user_id'] ?? null;
+    $_SESSION['name'] = $userData['name'];
+    $_SESSION['role'] = $userData['role'];
+
+    if ($userData['role'] === 'Admin') {
+        header("Location: ../admin/dashboard.php");
+    } elseif ($userData['role'] === 'Nurse') {
+        header("Location: ../nurse/dashboard.php");
+    } else {
+        header("Location: ../index.php?error=invalid");
+    }
+
+    exit();
+};
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Collect the submitted login credentials.
     $username = trim($_POST['username'] ?? '');
@@ -40,19 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // Verify the password before creating the session.
             if (password_verify($password, $user['password'])) {
-                $_SESSION['user_id'] = $user['user_id'];
-                $_SESSION['name'] = $user['name'];
-                $_SESSION['role'] = $user['role'];
-
-                // Route users to the dashboard for their role.
-                if ($user['role'] === 'Admin') {
-                    header("Location: ../admin/dashboard.php");
-                } elseif ($user['role'] === 'Nurse') {
-                    header("Location: ../nurse/dashboard.php");
-                } else {
-                    header("Location: ../index.php?error=invalid");
-                }
-                exit();
+                $redirect_user($user);
             } else {
                 header("Location: ../index.php?error=invalid&last_user=" . urlencode($username));
                 exit();
